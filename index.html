@@ -1,0 +1,655 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Not All Pairs Need All Correspondences | CAB</title><meta name="description" content="Correspondence-Adaptive Budgets with Calibrated Risk for Robust Point Cloud Registration"><link rel="canonical" href="https://cab3d.github.io/"><style>
+:root{color-scheme:light;--ink:#172629;--muted:#526468;--line:#dbe5e3;--accent:#17645e;--paper:#fafcfb;--soft:#edf4f2}*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font-family:system-ui,-apple-system,Segoe UI,sans-serif;line-height:1.6}main,header,footer{max-width:calc(1260px + 2*clamp(16px,4vw,38px));margin:auto;padding-inline:clamp(16px,4vw,38px)}nav{display:flex;gap:19px;align-items:center;padding:14px 0;border-bottom:1px solid var(--line);font-size:.85rem}nav strong{margin-right:auto;color:var(--accent);letter-spacing:.07em}a{color:var(--accent);text-underline-offset:3px}nav a{text-decoration:none}.kicker{font-size:.74rem;letter-spacing:.12em;text-transform:uppercase;color:var(--accent);font-weight:750}h1,h2,h3,p{margin-top:0}h1{font-size:clamp(2.35rem,6vw,4.45rem);letter-spacing:-.065em;line-height:1.06;margin:14px auto 17px}h1 span{color:var(--accent)}button,.pill{font:inherit;font-size:.84rem;font-weight:650;border:1px solid #cbdad7;background:white;color:var(--ink);padding:8px 12px;border-radius:7px;cursor:pointer}.pill{display:inline-flex;align-items:center;gap:8px;text-decoration:none}.pill svg{width:18px;height:18px;flex:none}.pill[aria-disabled=true]{cursor:default;color:var(--muted)}.pill small{font-size:.68rem;color:var(--muted)}:focus-visible{outline:3px solid #287e75;outline-offset:3px}section.block{padding:23px 0;border-top:1px solid var(--line)}h2{font-size:clamp(1.4rem,3vw,1.9rem);letter-spacing:-.035em;margin-bottom:8px}.intro{color:var(--muted);max-width:83ch;margin-bottom:12px}.demo{margin-top:17px;border:1px solid var(--line);border-radius:13px;overflow:hidden;background:white;display:grid;grid-template-columns:minmax(0,1.9fr) minmax(270px,1fr)}.scene{position:relative;min-width:0;min-height:410px;background:#102025}.scene canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}.scene canvas:active{cursor:grabbing}.scene-meta{position:absolute;top:14px;left:16px;right:16px;display:flex;justify-content:space-between;pointer-events:none;color:#d9e8e6;font-size:.7rem;letter-spacing:.055em}.legend{position:absolute;bottom:14px;left:16px;color:#e2edeb;font-size:.73rem;pointer-events:none;display:flex;gap:12px;flex-wrap:wrap}.legend i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:4px}.zoom{position:absolute;right:13px;bottom:42px;display:grid;gap:4px}.zoom button{color:#e2edeb;background:#21363b;border-color:#5c7277;padding:3px 9px}.panel{padding:20px}.panel fieldset{border:0;margin:0 0 13px;padding:0;min-width:0}.panel legend,.track-label{font-size:.76rem;font-weight:700;color:var(--muted);margin-bottom:5px}.group{display:flex;gap:5px}.group button{flex:1;padding:7px 5px}.group button[aria-pressed=true]{background:var(--soft);border-color:#78a8a0;color:#104e49}.action{display:flex;gap:7px;margin:14px 0 11px}.primary{background:#174e49;color:#fff;border-color:#174e49;flex:1}.track-label{display:flex;justify-content:space-between;gap:8px}input[type=range]{width:100%;accent-color:var(--accent);margin:2px 0 8px}.readout{border-top:1px solid var(--line);padding-top:10px;font-size:.85rem}.readout strong{display:block}.readout p{color:var(--muted);margin:4px 0 0;font-size:.77rem}.note{font-size:.77rem;color:var(--muted);margin:9px 0 0}.tablewrap{overflow-x:auto}table{border-collapse:collapse;width:100%;text-align:left;font-size:.89rem}th,td{border-bottom:1px solid var(--line);padding:8px 12px}thead{background:var(--soft)}.cite-head{display:flex;justify-content:space-between;align-items:center;gap:12px}.cite-head h2{margin:0}pre{background:#edf3f2;padding:15px;border-radius:8px;white-space:pre-wrap;overflow-wrap:anywhere;font-size:.81rem}footer{padding-block:10px 22px;color:var(--muted);font-size:.76rem}@media(max-width:740px){.demo{grid-template-columns:1fr}.scene{min-height:330px}.panel{padding:16px}}@media(max-width:410px){nav{gap:10px}.scene{min-height:290px}.scene-meta{font-size:.61rem}th,td{padding:6px 7px}}
+#abstract .intro{max-width:none}#results tbody tr:last-child>*{border-bottom:0}#results+.block{border-top:0}
+
+.budget-meter{display:block;width:100%;height:6px;margin:7px 0 2px;appearance:none;border:0;border-radius:99px;background:#e2ebe8;overflow:hidden;color:var(--accent)}.budget-meter::-webkit-progress-bar{background:#e2ebe8;border-radius:99px}.budget-meter::-webkit-progress-value{background:var(--accent);border-radius:99px}.budget-meter::-moz-progress-bar{background:var(--accent);border-radius:99px}.budget-share{display:block;color:var(--muted);font-size:.72rem;font-variant-numeric:tabular-nums}.panel button:hover:not([aria-pressed=true]){border-color:#78a8a0}.panel .primary:hover{background:#103e3a}#demo,#abstract,#citation{scroll-margin-top:14px}
+#demo .demo-intro{max-width:none;font-size:.875rem;line-height:1.5}.citation-text{margin:12px 0 8px;color:var(--muted);font-size:.9rem}.legend .match-key i{border:1px solid #e3efd0;background:transparent}.legend .match-key[hidden]{display:none}
+
+#algorithm{scroll-margin-top:14px}.algorithm{margin:0;border:1px solid var(--line);border-radius:11px;background:#fff;overflow:hidden}.algo-head{padding:12px 16px;background:var(--soft);display:flex;gap:6px 16px;flex-wrap:wrap;justify-content:space-between;align-items:baseline;border-bottom:1px solid var(--line);font-size:.84rem}.algo-head span{color:var(--muted);font-size:.74rem}.algo-lines{list-style:none;margin:0;padding:8px 0;counter-reset:line}.algo-lines li{counter-increment:line;display:grid;grid-template-columns:1.6rem minmax(0,1fr);column-gap:.55rem;border-inline-start:3px solid transparent;padding:5px 12px;font-size:.84rem;line-height:1.5}.algo-lines li::before{content:counter(line,decimal-leading-zero);font: .72rem/1.75 ui-monospace,monospace;color:var(--muted)}.algo-lines li.nested code{padding-inline-start:clamp(6px,2vw,23px)}.algo-lines code{font:inherit;font-family:ui-monospace,SFMono-Regular,Consolas,monospace;overflow-wrap:anywhere}.algo-lines b{color:var(--accent)}.algo-lines li[aria-current=step]{border-inline-start-color:#388477;background:#eaf5f1;box-shadow:inset 12px 0 21px -20px #388477}.trace-text{margin:0;padding:10px 16px;border-top:1px solid var(--line);font-size:.8rem;color:var(--muted)}.trace-text strong{color:var(--ink)}
+@media(max-width:410px){h1{font-size:clamp(1.88rem,9vw,2.35rem)}nav{gap:9px;font-size:.79rem}.legend{right:14px;gap:4px 10px}.scene-meta{gap:7px}.scene-meta span:last-child{text-align:right}.trace-text{overflow-wrap:anywhere}}
+
+.heat-control{display:flex;gap:7px;align-items:center;margin:4px 0 12px;font-size:.77rem;color:var(--muted);cursor:pointer}.heat-control input{accent-color:var(--accent);inline-size:15px;block-size:15px;margin:0} .heat-scale{position:absolute;top:42px;left:16px;padding:5px 8px;border-radius:5px;background:#14262ceb;color:#e2eeec;pointer-events:none;font-size:.67rem;line-height:1.3}.heat-scale[hidden]{display:none}.heat-ramp{display:block;height:5px;border-radius:7px;margin:4px 0 2px;background:linear-gradient(90deg,#657fb8,#4bc0ad,#ffdb6b)}.heat-range{display:flex;justify-content:space-between;gap:18px;color:#d4e2e0}
+#results table{min-width:620px;font-variant-numeric:tabular-nums}#results td{white-space:nowrap}#results th small{display:inline-block;color:var(--muted);font-size:.72rem;font-weight:500}.results-scroll{display:none}@media(max-width:675px){.results-scroll{display:block}}
+#ranking{scroll-margin-top:14px}#ranking .intro{max-width:none}.rank-demo{border:1px solid var(--line);border-radius:11px;overflow:hidden;background:#fff}.rank-control{padding:12px 16px;background:var(--soft)}.rank-control label{display:flex;justify-content:space-between;gap:10px;align-items:center;font-size:.84rem;font-weight:700}.rank-control output{color:var(--accent);font-variant-numeric:tabular-nums}.rank-control input{display:block;margin:6px 0 5px}.rank-legend{display:flex;gap:8px 16px;flex-wrap:wrap;font-size:.73rem;color:var(--muted)}.rank-legend span:first-child{color:#17645e}.rank-legend span:nth-child(2){color:#9c4b27}.rank-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.rank-card{padding:13px 16px 12px;display:flex;flex-direction:column}.rank-card + .rank-card{border-inline-start:1px solid var(--line)}.rank-heading{display:flex;justify-content:space-between;gap:2px 12px;align-items:baseline;flex-wrap:wrap}.rank-heading h3{margin:0;font-size:1rem}.rank-heading span{color:var(--muted);font-size:.73rem}.rank-card p{margin:4px 0 9px;color:var(--muted);font-size:.78rem;line-height:1.5}.rank-dots{display:grid;grid-template-columns:repeat(16,minmax(0,1fr));gap:5px;margin-top:auto;padding:9px;background:#112428;border-radius:7px}.rank-dot{display:grid;place-items:center;aspect-ratio:1;min-width:0;color:#a7bfbb;background:#233b3e;border:1px solid #3b5357;border-radius:35%;font:700 clamp(.57rem,1.2vw,.79rem)/1 system-ui}.rank-dot[data-kind=correct]{background:#75dec8;color:#102c28;border-color:#75dec8}.rank-dot[data-kind=incorrect]{background:#ffc078;color:#482814;border-color:#ffc078}.rank-stat{margin-top:7px;font-size:.78rem;color:var(--accent);font-weight:700;font-variant-numeric:tabular-nums}.rank-summary{margin:0;padding:8px 16px;border-top:1px solid var(--line);font-size:.78rem;color:var(--muted)}@media(max-width:620px){.rank-control,.rank-card,.rank-summary{padding-inline:10px}.rank-dots{grid-template-columns:repeat(8,minmax(0,1fr));padding:5px;gap:3px}.rank-heading h3{font-size:.89rem}.rank-card p{font-size:.74rem}nav a[href="#ranking"]{display:none}}
+
+.rank-demo{border-radius:14px}.rank-control{padding-block:10px}.rank-control input{margin-block:4px}.rank-legend i{display:inline-block;width:13px;margin-right:4px;vertical-align:middle;border-top:2px solid #248b76}.rank-legend span:nth-child(2) i{border-top:2px dashed #b26437}.rank-view{margin-top:auto;border:1px solid #284248;border-radius:9px;background:radial-gradient(ellipse at 50% 30%,#1c373b,#102326 85%);overflow:hidden}.rank-view-labels{display:flex;justify-content:space-between;padding:8px 10px 0;color:#c4d8d5;font-size:clamp(.61rem,1.3vw,.69rem);letter-spacing:.03em}.rank-view svg{display:block;width:100%;height:auto}.rank-point{fill:#739296;opacity:.58}.rank-wire{fill:none;stroke:#85e8ce;stroke-width:1.4;opacity:0;transition:opacity .18s ease}.rank-wire.active{opacity:.63}.rank-wire.is-wrong{stroke:#ffc078;stroke-dasharray:4 3}.rank-tip{fill:#9af4dc;opacity:0;transition:opacity .18s ease}.rank-tip.active{opacity:1}.rank-tip.is-wrong{fill:#ffc078}.rank-measure{display:flex;justify-content:space-between;align-items:baseline;gap:2px 8px;flex-wrap:wrap;margin:7px 0 5px;font-size:.73rem;color:var(--muted)}.rank-measure strong{color:var(--accent);font-size:.88rem;font-variant-numeric:tabular-nums}.rank-dots{grid-template-columns:repeat(32,minmax(0,1fr));gap:2px;padding:0;margin:0;background:transparent}.rank-dot{aspect-ratio:auto;height:5px;border:0;border-radius:3px;background:#e2ebe8}.rank-dot[data-kind=correct]{background:#248b76}.rank-dot[data-kind=incorrect]{background:#bd7951}@media(max-width:620px){.rank-dots{grid-template-columns:repeat(16,minmax(0,1fr))}.rank-view-labels{padding:5px 5px 0}.rank-card{padding-inline:8px}}@media(prefers-reduced-motion:reduce){.rank-wire,.rank-tip{transition:none}}
+
+.rank-view{background:radial-gradient(ellipse at 50% 32%,#182f38,#0a171d 83%);position:relative}.rank-view-labels{position:absolute;inset:8px 12px auto;padding:0;pointer-events:none;z-index:1}.rank-view-labels span{background:#101f27cf;border:1px solid #355359;border-radius:4px;padding:3px 6px}.rank-wire{stroke-width:1.65}.rank-wire.active{opacity:.68}.rank-wire.is-wrong{stroke-dasharray:5 3}.rank-tip.active{opacity:.92}.rank-hit{stroke:transparent;stroke-width:9;fill:none;pointer-events:none}.rank-hit.active{pointer-events:stroke}.rank-view svg.inspecting .rank-wire.active:not(.spot){opacity:.14}.rank-view svg.inspecting .rank-tip.active:not(.spot){opacity:.28}.rank-wire.spot{stroke-width:2.8;opacity:1}.rank-tip.spot{opacity:1}.rank-measure{margin-top:8px}.rank-view svg{overflow:hidden}@media(max-width:620px){.rank-grid{grid-template-columns:1fr}.rank-card{padding-inline:10px}.rank-card + .rank-card{border-inline-start:0;border-top:1px solid var(--line)}.rank-view svg{max-height:216px}.rank-view-labels{inset:6px 8px auto}}
+
+/* Compact composition: protect the drawing area, tighten surrounding chrome. */
+body{background:#f8fbfa}nav{padding-block:10px;gap:clamp(9px,2vw,23px)}nav strong{display:inline-flex;align-items:center;gap:7px;letter-spacing:.07em}nav strong::before{content:"";display:block;width:8px;height:8px;border-radius:2px;background:#257d72;transform:rotate(45deg)}nav a:hover{text-decoration:underline}
+section.block{padding:16px 0}section.block h2{margin-bottom:4px;line-height:1.22}.intro{margin-bottom:8px}.note{line-height:1.44;margin-top:7px}#abstract{display:grid;grid-template-columns:110px minmax(0,1fr);align-items:start;gap:14px}#abstract h2{font-size:1.25rem;margin:1px 0 0}#abstract .intro{margin:0;font-size:.92rem;line-height:1.55}
+#ranking .rank-control{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:0 18px;padding:8px 13px}.rank-range{min-width:0}.rank-range input{margin:3px 0 0}.rank-legend{justify-content:flex-end}.rank-card{padding:10px 12px 9px}.rank-card p{margin-block:3px 6px}.rank-view{background:radial-gradient(ellipse at 50% 50%,#203b41,#0c1a20 82%);border-color:#253f43}.rank-wire.active{opacity:.78}.rank-wire.active.spot{opacity:1}.rank-summary{padding:6px 12px}.rank-measure{margin-top:5px}.rank-view svg{max-height:222px}
+#demo .demo{margin-top:9px}.scene{min-height:365px}.panel{padding:12px 14px;align-content:center}.panel-options{display:grid;grid-template-columns:.85fr 1.15fr;gap:8px}.panel fieldset{margin-bottom:7px}.panel .group button{padding:5px 3px;font-size:.73rem}.panel legend,.track-label{margin-bottom:3px}.heat-control{margin:4px 0 7px}.panel .action{margin:7px 0 6px}.panel .readout{padding-top:6px}.panel input[type=range]{margin:2px 0 5px}.panel .budget-meter{margin-top:5px}
+#algorithm.block{padding-top:0;border-top:0}.algo-head{padding:8px 12px}.algo-lines{padding:5px 0}.algo-lines li{padding-block:3px}.trace-text{padding:7px 12px}#results table th,#results table td{padding-block:6px}#results tbody tr:nth-child(even){background:#eff5f3}.kpi-speed span:first-child{font-weight:700;color:var(--accent)}.kpi-bar{display:block;height:3px;width:var(--fill);border-radius:4px;background:#64aa9e;margin-top:3px}.bib-details{margin-top:7px}.bib-details summary{color:var(--accent);font-size:.8rem;font-weight:650;cursor:pointer;width:fit-content}.bib-details pre{margin:6px 0 0}.citation-text{margin:6px 0 4px}footer{padding-block:7px 14px}
+@media(max-width:740px){.scene{min-height:300px}.panel{padding:10px 12px}#abstract{grid-template-columns:1fr;gap:4px}section.block{padding-block:13px}}
+@media(max-width:620px){.rank-view svg{max-height:170px}.rank-card{padding:8px 10px}.rank-card p{margin-bottom:5px}.rank-dots{grid-template-columns:repeat(32,minmax(0,1fr))}.rank-view-labels{inset:6px 7px auto}.rank-view-labels span{padding:2px 4px}}
+@media(max-width:420px){nav{gap:10px}.scene{min-height:280px}.panel-options{grid-template-columns:.75fr 1.25fr}.panel .group button{white-space:nowrap}#ranking .rank-control{grid-template-columns:1fr;gap:4px}.rank-legend{justify-content:start}}
+
+/* Visual treatment only: keep the original diagrams, controls and state. */
+:is(#ranking,#demo,#algorithm){--frame:#cbdad7;--edge:#365154;--glass:#14292df0;--mint:#94f2d9;--amber:#ffd09a}
+#ranking .rank-demo,#demo .demo,#algorithm .algorithm{border-color:var(--frame);box-shadow:0 2px 4px #183d3608,0 8px 22px #183d360a}
+#ranking .rank-control{background:#eaf2ef;border-bottom:1px solid #d9e5e1}
+#rank-top,#phase{color:#155d55;background:#e2efeb;border:1px solid #cbded8;border-radius:99px;padding:0 8px;letter-spacing:.015em;white-space:nowrap}
+#ranking .rank-card{background:#fcfefd}#ranking .rank-heading span{color:#526b6a;font-weight:560}
+#ranking .rank-view{background:radial-gradient(ellipse at 50% 50%,#25454a,#142b30 62%,#0c1b21);border:1px solid var(--edge);border-radius:10px;box-shadow:inset 0 0 24px #07171a60}
+#ranking .rank-view-labels span,#demo .scene-meta span,#demo .legend,#demo .heat-scale{color:#e1f0ee;background:var(--glass);border:1px solid #72969556;border-radius:6px}
+#ranking .rank-view-labels span{padding:2px 7px}#ranking .rank-wire{stroke:var(--mint);stroke-width:1.65}#ranking .rank-wire.active{opacity:.83}#ranking .rank-wire.is-wrong{stroke:var(--amber);stroke-dasharray:5 3.5}
+#ranking .rank-tip.active{filter:drop-shadow(0 0 2px #8cead99e)}#ranking .rank-wire.spot{stroke-width:2.8;filter:drop-shadow(0 0 2px #baffed7a)}
+#ranking .rank-view svg.inspecting .rank-wire.active:not(.spot){opacity:.14}#ranking .rank-view svg.inspecting .rank-tip.active:not(.spot){opacity:.28}
+#ranking .rank-measure{padding:3px 0 4px;margin:4px 0 0;border-bottom:1px solid #e3eee9}#ranking .rank-measure strong{color:#155d55;font-size:.98rem;letter-spacing:-.025em}#ranking .rank-dots{margin-top:5px}#ranking .rank-summary{background:#f3f8f6;color:#425b59}
+#demo .scene-meta span{padding:2px 6px}#demo .scene-meta{top:12px}#demo .heat-scale{top:46px}#demo .legend{padding:3px 7px;gap:4px 10px;max-width:calc(100% - 48px)}
+#demo .panel{background:linear-gradient(150deg,#f6faf8,#fff 65%)}#demo .panel .group{padding:3px;gap:2px;border:1px solid #d5e2df;border-radius:8px;background:#eaf1ef}#demo .panel .group button{padding-inline:2px;border-color:transparent;background:transparent;min-width:0}#demo .panel .group button[aria-pressed=true]{background:#fff;color:#155d55;border-color:#d7e5e0;box-shadow:0 1px 2px #173b321a}#demo .panel .group button:hover{color:#13574f}#demo .panel .primary{background:#175b53;border-color:#175b53}#demo .panel .primary:hover{background:#104841}#demo .zoom button{background:#1b373bed;border-color:#65878780}#demo .zoom button:hover{background:#2c5054}
+#algorithm .algo-head{background:#eaf2ef}#algorithm .algo-lines li[aria-current=step]{background:linear-gradient(90deg,#d9eee6,#edf7f2);box-shadow:none}#algorithm .trace-text{background:#f5faf8}
+#ranking input[type=range],#demo input[type=range]{accent-color:#19675f}
+@media(max-width:420px){#ranking .rank-view-labels span,#demo .scene-meta span{padding-inline:4px}#demo .scene-meta{left:10px;right:10px}#demo .legend{left:10px}#demo .panel-options{grid-template-columns:.75fr 1.25fr}}
+
+/* Sharper typography and a clearer hierarchy within the comparison. */
+body{color:#142427}h1,h2,h3{text-wrap:balance}.intro{color:#465c60}.rank-control output,.rank-measure strong{font-variant-numeric:tabular-nums}
+#ranking .rank-heading h3{letter-spacing:-.025em}#ranking .rank-view{background:radial-gradient(ellipse at 50% 44%,#203b42,#101f27 77%);border-color:#26444a}#ranking .rank-wire,#ranking .rank-frame,#ranking .rank-divider{vector-effect:non-scaling-stroke}
+#ranking .rank-wire.active{opacity:.92}#ranking .rank-wire.is-wrong{stroke:#ffc189}#ranking .rank-wire.spot{opacity:1;stroke-width:2.8}#ranking .rank-tip.active{filter:none}#ranking .rank-frame{fill:none;stroke:#8ab4b8;stroke-opacity:.29;stroke-width:.8}#ranking .rank-divider{stroke:#9dc5c9;stroke-opacity:.22;stroke-width:1;stroke-dasharray:2 5}
+#ranking .rank-measure{background:#edf5f2;margin:7px 0 0;padding:5px 8px;border:1px solid #dcebe5;border-radius:6px;align-items:center}#ranking .rank-measure strong{font-size:1.03rem}#ranking .rank-dots{gap:2px;margin-top:6px}#ranking .rank-dot{height:6px}#ranking .rank-card + .rank-card{border-color:#d7e4e0}
+#ranking .rank-card p{color:#415c5d}#ranking :is(.rank-view-labels,.rank-legend) span{white-space:nowrap}@media(max-width:420px){#ranking .rank-view-labels{inset-inline:5px}#ranking .rank-view-labels span{font-size:.63rem}}
+
+:root{--paper:#faf9f6;--ink:#232522;--muted:#565b55;--line:#e2e0d9;--accent:#17645e;--soft:#f1f0eb}
+body{color:var(--ink);background:var(--paper)}.intro,#abstract .intro{color:#50564f}
+#ranking .rank-control,#algorithm .algo-head{background:#f1f0eb;border-color:#e2e0d9}#ranking .rank-card{background:#fff}#ranking .rank-summary,#algorithm .trace-text{background:#f7f6f1;color:#50564f}#demo .panel{background:linear-gradient(150deg,#f6f5ef,#fff 65%)}#demo .panel .group{background:#eeeee8;border-color:#dddcd3}#results thead{background:#efeee8}#results tbody tr:nth-child(even){background:#f3f2ed}
+
+#ranking .rank-tools{display:flex;gap:10px;align-items:center;justify-content:space-between;font-size:.73rem}
+#ranking .rank-replay{min-inline-size:6.4rem;padding:5px 9px;border-radius:6px;background:#fcfcf9;border:1px solid #cedbd6;color:#19594f;font:inherit;font-weight:700;white-space:nowrap;cursor:pointer}
+#ranking .rank-replay:hover{background:#e9f2ee;border-color:#91b4a9}
+#ranking .rank-wire.fresh{stroke-width:2;opacity:1;filter:drop-shadow(0 0 1px #8cead96e)}
+#ranking .rank-wire.is-wrong.fresh{filter:drop-shadow(0 0 2px #ffc18990)}
+#ranking .rank-dot.fresh{outline:1px solid currentColor;outline-offset:1px}
+#ranking .rank-view svg.inspecting .rank-wire.active:not(.spot){opacity:.14}
+@media(max-width:620px){#ranking .rank-control{grid-template-columns:1fr;gap:5px}#ranking .rank-legend{justify-content:start}}
+@media(prefers-reduced-motion:reduce){#ranking .rank-wire,#ranking .rank-tip{transition:none}}
+
+/* Native range semantics with a consistent, generous touch target. */
+:is(#rank-budget,#timeline){appearance:none;-webkit-appearance:none;display:block;height:34px;width:100%;margin:0;cursor:pointer;touch-action:pan-y;background:transparent;--track:#dce6e1;--fill:#17645e}
+:is(#rank-budget,#timeline)::-webkit-slider-runnable-track{height:6px;border-radius:99px;background:linear-gradient(to right,var(--fill) var(--range-progress,0%),var(--track) var(--range-progress,0%))}
+:is(#rank-budget,#timeline)::-moz-range-track{height:6px;border-radius:99px;background:var(--track)}
+:is(#rank-budget,#timeline)::-moz-range-progress{height:6px;border-radius:99px;background:var(--fill)}
+:is(#rank-budget,#timeline)::-webkit-slider-thumb{appearance:none;-webkit-appearance:none;width:22px;height:22px;margin-top:-8px;border:2px solid #fff;border-radius:50%;background:#17645e;box-shadow:0 0 0 1px #17645e,0 2px 4px #0c332f35}
+:is(#rank-budget,#timeline)::-moz-range-thumb{width:18px;height:18px;border:2px solid white;border-radius:50%;background:#17645e;box-shadow:0 0 0 1px #17645e}
+:is(#rank-budget,#timeline):focus-visible{outline:2px solid #17645e;outline-offset:1px;border-radius:6px}
+#ranking .rank-control{padding-block:9px;align-items:center}#ranking .rank-tools{gap:10px}#ranking .rank-replay{min-height:34px}#ranking .rank-measure strong{white-space:nowrap}#ranking .rank-wire,#ranking .rank-tip{transition:opacity 100ms ease-out}#ranking .rank-summary{min-height:2.4em}
+#demo #timeline{margin:0}#demo .scene canvas{touch-action:pan-y}#demo .heat-control{cursor:pointer}
+@media(max-width:620px),(pointer:coarse){:is(#rank-budget,#timeline){height:44px}#ranking .rank-replay,#demo .panel button,#demo .zoom button{min-height:44px}#demo .zoom button{min-width:44px}#demo .heat-control{min-height:36px}}
+@media(max-width:620px){#ranking .rank-control{grid-template-columns:1fr;gap:2px;padding-inline:12px}#ranking .rank-tools{justify-content:space-between}#ranking .rank-card{padding-inline:10px}#ranking .rank-view svg{max-height:190px}#ranking .rank-summary{min-height:3.65em}#demo .zoom{gap:3px}#demo .panel-options{grid-template-columns:minmax(0,1fr) minmax(0,1.35fr)}}
+@media(prefers-reduced-motion:reduce){#ranking .rank-wire,#ranking .rank-tip{transition:none}}
+
+#ranking .rank-control{column-gap:23px;row-gap:2px;padding:10px 14px 8px}
+#ranking .rank-control label{font-size:.83rem}#ranking #rank-top{padding:1px 9px;background:#fff;border-color:#cfded8}
+#rank-budget{height:32px;--track:#d2ddda;--fill:#17645e}
+#rank-budget::-webkit-slider-runnable-track{height:4px}#rank-budget::-moz-range-track,#rank-budget::-moz-range-progress{height:4px}
+#rank-budget::-webkit-slider-thumb{width:18px;height:18px;margin-top:-7px;background:#fff;border:1.5px solid #17645e;box-shadow:0 1px 3px #102e2b36}
+#rank-budget::-moz-range-thumb{width:16px;height:16px;background:#fff;border:1.5px solid #17645e;box-shadow:0 1px 3px #102e2b36}
+.rank-ticks{display:grid;grid-template-columns:repeat(5,1fr);align-items:center;padding:0 4px;color:#536663;font-size:.66rem;font-variant-numeric:tabular-nums;line-height:1}.rank-ticks span{text-align:center}.rank-ticks span:first-child{text-align:left}.rank-ticks span:last-child{text-align:right}
+#ranking .rank-replay{min-inline-size:6.5rem;background:transparent}
+@media(max-width:620px),(pointer:coarse){#rank-budget{height:44px}.rank-ticks{margin-top:-4px}#ranking .rank-tools{margin-top:4px}}
+#ranking .rank-view{background:radial-gradient(ellipse at 24% 39%,#38283b55,transparent 42%),radial-gradient(ellipse at 76% 39%,#38283b55,transparent 42%),#101f27}#ranking .rank-wire.active:not(.spot):not(.fresh){opacity:.74}#ranking .rank-view svg.inspecting .rank-wire.active:not(.spot){opacity:.14}
+
+#ranking .rank-measure{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;background:none;border:0;padding:3px 0 0;margin:6px 0 0}#ranking .rank-measure .rank-dots{margin:0;min-width:0}#ranking .rank-measure strong{justify-self:end;white-space:nowrap;font-size:.89rem;line-height:1.3}
+@media(max-width:620px){#ranking .rank-measure .rank-dots{grid-template-columns:repeat(32,minmax(0,1fr));gap:1.5px}#ranking .rank-measure{gap:7px}#ranking .rank-measure strong{font-size:.77rem}}
+
+/* Shorter demo, preserving full-size touch targets. */
+#demo.block{padding-bottom:8px}#demo .scene{min-height:290px}
+#demo>.note{margin-bottom:0}#algorithm .algorithm{margin-top:0}
+@media(max-width:740px){#demo .scene{min-height:clamp(202px,50vw,235px)}#demo .panel{padding-block:8px}#demo .panel fieldset{margin-bottom:4px}#demo .panel .action{margin-block:4px}#demo .panel .heat-control{margin-block:0 3px}}
+
+.mobile-results{display:none}
+@media(max-width:620px){
+  nav{display:grid;grid-template-columns:auto repeat(5,minmax(0,1fr));gap:4px;padding-block:3px;font-size:clamp(.65rem,2.55vw,.79rem)}nav strong{margin-right:3px}nav a,nav a[href="#ranking"]{display:flex;align-items:center;justify-content:center;min-height:44px;white-space:nowrap}
+  #abstract .intro{font-size:.9rem;line-height:1.5}#ranking .rank-tools{gap:5px 9px}.rank-legend{gap:4px 10px}#ranking .rank-replay{min-inline-size:0;padding-inline:8px}
+  #ranking .rank-card{padding:9px 10px}#ranking .rank-view svg{max-height:clamp(155px,52vw,235px)}#ranking .rank-view-labels span{font-size:.66rem}#ranking .rank-measure strong{font-size:.81rem}
+  #demo .scene-meta span{font-size:.61rem}#demo .legend{bottom:9px}#demo .zoom{right:8px;bottom:40px}#demo .panel .action{margin-block:6px}#demo .panel .group button{font-size:.76rem}
+  #algorithm .algo-lines li{grid-template-columns:1.25rem minmax(0,1fr);padding-inline:8px;column-gap:.35rem}#algorithm .algo-lines li.nested code{padding-inline-start:5px}
+  #results .tablewrap,#results .results-scroll{display:none}.mobile-results{display:grid;gap:6px;margin-top:7px}.mobile-result{background:#fff;border:1px solid var(--line);border-radius:9px;padding:8px 10px}.mobile-result h3{display:flex;align-items:baseline;justify-content:space-between;gap:6px;margin:0 0 5px;font-size:.89rem}.mobile-result h3 span{color:var(--accent);white-space:nowrap;font-variant-numeric:tabular-nums}.mobile-result h3 small{font-size:.68rem;color:var(--muted);font-weight:500}.mobile-result dl{display:grid;grid-template-columns:1fr 1fr;gap:5px 9px;margin:0;padding-top:5px;border-top:1px solid var(--line)}.mobile-result dt{font-size:.68rem;color:var(--muted)}.mobile-result dd{margin:0;font-size:.79rem;font-weight:650;font-variant-numeric:tabular-nums}
+}
+
+/* Compact abstract card and responsive local video. */
+#abstract.block{background:#f4f4ef;border:1px solid #dedfd5;border-radius:10px;padding:12px 15px;margin-block:0 12px;scroll-margin-top:12px}
+@media(max-width:620px){#abstract.block{padding:10px 12px;margin-bottom:9px}}
+
+.masthead{text-align:center;padding:clamp(36px,6.5vw,68px) 0 clamp(28px,4.5vw,44px)}
+.masthead h1{font-size:clamp(2.15rem,5.7vw,4.1rem);font-weight:800;letter-spacing:-.05em;line-height:1.04;margin:0 auto 14px}
+.masthead h1 span{color:#245d55}
+.mh-subtitle{font-size:clamp(1rem,2.1vw,1.32rem);font-weight:500;letter-spacing:-.012em;line-height:1.35;color:var(--ink);max-width:46ch;margin:0 auto 24px;text-wrap:balance}
+.mh-authors{display:flex;justify-content:center;flex-wrap:wrap;gap:4px 28px;font-size:clamp(1rem,1.7vw,1.1rem);margin:0 0 4px}
+.mh-authors a{color:var(--accent);text-decoration:none}
+.mh-authors a:hover{text-decoration:underline;text-underline-offset:.2em}
+.mh-authors sup,.mh-affil sup{font-size:.66em;margin-inline:1px 2px;color:var(--muted)}
+.mh-affil{display:flex;justify-content:center;flex-wrap:wrap;gap:2px 24px;font-size:.93rem;color:var(--muted);margin:0}
+.mh-links{display:flex;justify-content:center;flex-wrap:wrap;gap:10px;margin-top:26px}
+.mh-btn{display:inline-flex;align-items:center;gap:8px;min-height:42px;padding:0 17px 0 14px;border-radius:999px;background:#1d2a2c;color:#fff;font-size:.92rem;font-weight:650;text-decoration:none;transition:background .15s}
+.mh-btn:hover{background:var(--accent)}
+.mh-btn:focus-visible{outline:3px solid #94f2d9;outline-offset:2px}
+.mh-btn svg{width:18px;height:18px;flex:none}
+.mh-btn small{font-size:.68rem;font-weight:650;letter-spacing:.02em;padding:1px 7px;border-radius:999px;background:#fff;color:var(--muted)}
+.mh-btn[aria-disabled=true]{background:#e6ecea;color:#4a5b5e;cursor:default}
+.mh-btn[aria-disabled=true]:hover{background:#e6ecea}
+@media(max-width:620px){.masthead{padding:26px 0 22px}.mh-subtitle{margin-bottom:18px}.mh-authors{gap:2px 18px}.mh-affil{font-size:.84rem;gap:0 16px}.mh-links{gap:7px;margin-top:20px}.mh-btn{min-height:38px;padding:0 13px 0 11px;font-size:.84rem;gap:6px}.mh-btn svg{width:16px;height:16px}}
+
+#method .flow{width:100%;margin:14px 0 0;border:1px solid var(--frame,#cbdad7);border-radius:12px;background:#fff;overflow:hidden;box-shadow:0 2px 4px #183d3608,0 8px 22px #183d360a}
+.flow-bar{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;justify-content:space-between;padding:10px 12px;background:#f1f0eb;border-bottom:1px solid #e2e0d9}
+.flow-steps{display:flex;flex-wrap:wrap;gap:6px;list-style:none;margin:0;padding:0}
+.flow-steps button{display:inline-flex;align-items:center;gap:7px;padding:4px 11px 4px 5px;border-radius:999px;font-size:.79rem;font-weight:650;background:#fff;border:1px solid #d9e1de;color:var(--muted)}
+.flow-steps b{display:grid;place-items:center;width:21px;height:21px;border-radius:50%;background:#e6ecea;color:var(--ink);font-size:.72rem;transition:background .25s,color .25s}
+.flow-steps button.is-done b{background:#cfe5de}
+.flow-steps button[aria-current=step]{border-color:var(--accent);color:var(--ink);background:#eaf4f1}
+.flow-steps button[aria-current=step] b{background:var(--accent);color:#fff}
+.flow-nav{display:flex;gap:6px}
+.flow-nav button{padding:5px 12px;font-size:.95rem;line-height:1.2}
+.flow-nav #flow-play{min-width:5.6em;font-size:.82rem;background:#1d2a2c;border-color:#1d2a2c;color:#fff}
+.flow-nav #flow-play:hover{background:var(--accent);border-color:var(--accent)}
+.flow-nav button:disabled{opacity:.4;cursor:default}
+.flow-canvas{overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:thin}
+.flow-canvas:focus-visible{outline:3px solid #94f2d9;outline-offset:-3px}
+#flow-svg{display:block;width:100%;height:auto;min-width:1000px}
+.flow-caption{padding:11px 16px 13px;border-top:1px solid #e2e0d9;background:#f7f6f1;min-height:4.9em;font-size:.9rem;line-height:1.5;color:#3d4743}
+.flow-caption strong{color:var(--ink);margin-right:.3em}
+.flow-swipe{display:none}
+#flow-svg text{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;font-size:13px;fill:#172629}
+#flow-svg .m{font-family:"Times New Roman",Times,serif;font-style:italic;font-size:1.08em}
+#flow-svg .sb{font-size:.74em}
+#flow-svg .fl-h{font-size:16.5px;font-weight:750}
+#flow-svg .fl-b{font-size:13.5px;font-weight:700}
+#flow-svg .fl-small{font-size:12px}
+#flow-svg .fl-big{font-size:16px}
+#flow-svg .fl-cap,#flow-svg .fl-lab{font-size:12px;fill:#526468}
+#flow-svg .fl-tiny{font-size:10.5px;fill:#526468}
+#flow-svg .fl-note{font-size:11.5px;fill:#526468;font-style:italic}
+#flow-svg .fl-f{font-size:12px;fill:#33413f}
+#flow-svg .fl-cnt{font-size:12px;font-weight:700;fill:#1d7464}
+#flow-svg .fl-cnt-l{fill:#1d7464}
+#flow-svg .fl-src-c{fill:#2f6e9c;font-weight:650}#flow-svg .fl-tgt-c{fill:#b9762c;font-weight:650}
+#flow-svg .fl-src circle{fill:#2f6e9c}#flow-svg .fl-tgt circle{fill:#d98a32}
+#flow-svg .fl-box{fill:#fff;stroke:#cbdad7;stroke-width:1.2}
+#flow-svg .fl-div{stroke:#e2e0d9}
+#flow-svg .fl-axis{stroke:#6f8582;stroke-width:1}
+#flow-svg .fl-dot{stroke:#8ea4a0;stroke-width:1;stroke-dasharray:2 3}
+#flow-svg [data-step]{transition:opacity .45s}
+#flow-svg [data-step].is-future{opacity:.12}
+#flow-svg .fl-shape{fill:#fff;stroke:#9fb6b1;stroke-width:1.4;transition:stroke .3s,fill .3s,stroke-width .3s}
+#flow-svg .fl-node.is-hot .fl-shape{stroke:#17645e;stroke-width:2.4;fill:#eef7f4}
+#flow-svg .fl-arrow{fill:none;stroke:#8fa6a2;stroke-width:1.6;marker-end:url(#fl-arrow);transition:stroke .3s}
+#flow-svg .fl-hard{stroke-dasharray:5 4}
+#flow-svg .is-current .fl-arrow{stroke:#17645e;marker-end:url(#fl-arrow-on)}
+#flow-svg .fl-line{fill:none;stroke-width:1.1;stroke-dasharray:1;stroke-dashoffset:1;transition:stroke-dashoffset .7s ease,opacity .6s,stroke-width .6s}
+#flow-svg .fl-line.t{stroke:#248b76;opacity:.85}#flow-svg .fl-line.o{stroke:#b26437;opacity:.45}
+#flow-svg.fl-drawn .fl-line{stroke-dashoffset:0}
+#flow-svg.fl-ranked .fl-line.o{opacity:.08}#flow-svg.fl-ranked .fl-line.t{stroke-width:1.8}
+#flow-svg .fl-bar{transition:transform .9s cubic-bezier(.3,.7,.2,1)}
+#flow-svg .fl-bar.t,#flow-svg .fl-legend .t{fill:#248b76}#flow-svg .fl-bar.o,#flow-svg .fl-legend .o{fill:#cf8a5c}
+#flow-svg .fl-pre{opacity:0;transition:opacity .35s}#flow-svg .fl-pre.on{opacity:1}
+#flow-svg .fl-cell{fill:#e8efed;stroke:#c3d4d0;transition:fill .25s,stroke .25s}#flow-svg .fl-cell.on{fill:#248b76;stroke:#1d7464}
+#flow-svg .fl-track{fill:#e6ecea}
+#flow-svg .fl-fill{fill:#c46b38;transform-box:fill-box;transform-origin:left center;transform:scaleX(0);transition:transform .7s ease,fill .3s}
+#flow-svg .fl-fill.pass{fill:#248b76}
+#flow-svg .fl-thr{stroke:#172629;stroke-width:1.4;stroke-dasharray:2 2}
+#flow-svg .fl-val{font-size:12px;font-weight:700}
+#flow-svg .fl-chip rect{fill:#fff;stroke:#a9c9bf;transition:fill .3s,stroke .3s}#flow-svg .fl-chip-t{font-size:11.5px;fill:#2d5b52}
+#flow-svg .fl-chip.on rect{fill:#248b76;stroke:#248b76}#flow-svg .fl-chip.on .fl-chip-t{fill:#fff}
+#flow-svg .fl-star{font-size:18px;fill:#17645e;opacity:0;transform-box:fill-box;transform-origin:center;transform:scale(.3);transition:opacity .4s,transform .45s cubic-bezier(.3,1.6,.5,1)}
+#flow-svg .fl-star.on{opacity:1;transform:scale(1)}
+#flow-svg .fl-ok{font-size:11.5px;font-weight:650;fill:#17645e;opacity:0;transition:opacity .4s}#flow-svg .fl-ok.on{opacity:1}
+#flow-svg .fl-token{fill:#172629;stroke:#fff;stroke-width:2;opacity:0;transition:opacity .15s}#flow-svg #fl-ghost{fill:#b26437}
+#flow-svg .fl-token.on{opacity:1}
+#flow-svg.fl-instant,#flow-svg.fl-instant *{transition:none!important}
+@media(max-width:1080px){.flow-swipe{display:inline}}
+@media(max-width:620px){.flow-steps span{display:none}.flow-steps button{padding:4px}.flow-caption{font-size:.84rem;padding:10px 12px}.flow-bar{padding:8px}}
+@media(prefers-reduced-motion:reduce){#flow-svg,#flow-svg *{transition:none!important}}
+</style><link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2032%2032%22%3E%3Crect%20width%3D%2232%22%20height%3D%2232%22%20rx%3D%227%22%20fill%3D%22%2317645e%22%2F%3E%3Cpath%20d%3D%22M16%206%2026%2016%2016%2026%206%2016Z%22%20fill%3D%22%23fff%22%2F%3E%3C%2Fsvg%3E">
+</head><body><header><nav aria-label="Sections"><strong>CAB</strong><a href="#abstract">Abstract</a><a href="#method">Method</a><a href="#ranking">Ranking</a><a href="#demo">Demo</a><a href="#citation">Citation</a></nav><div class="masthead"><h1>Not All Pairs Need<br><span>All Correspondences</span></h1><p class="mh-subtitle">Correspondence-Adaptive Budgets with Calibrated Risk for Robust Point Cloud Registration</p><p class="mh-authors"><span><a href="https://es.linkedin.com/in/aleixfrancia" target="_blank" rel="noopener noreferrer">Aleix Francia Albert</a><sup>1</sup></span><span><a href="https://ch.linkedin.com/in/neil-de-la-fuente/es" target="_blank" rel="noopener noreferrer">Neil De La Fuente</a><sup>2</sup></span></p><p class="mh-affil"><span><sup>1</sup>Independent researcher</span><span><sup>2</sup>ETH Zürich</span></p><div class="mh-links"><a class="mh-btn" id="arxiv-link" role="link" aria-disabled="true" aria-label="arXiv (coming soon)"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5.5 2.5 16 14.7M18.5 4l-6.2 6.9M10.5 13.3l-6 8.2" stroke="#b31b1b" stroke-width="2.8" stroke-linecap="round"/><path d="m14.2 13.8 5.2 6.4" stroke="#646464" stroke-width="2.8" stroke-linecap="round"/></svg>arXiv <small>soon</small></a><a class="mh-btn" id="code-link" href="https://github.com/cab3d/cab" aria-label="CAB implementation on GitHub"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .75a11.25 11.25 0 0 0-3.56 21.92c.56.1.77-.25.77-.54v-2.1c-3.13.68-3.79-1.33-3.79-1.33-.51-1.3-1.25-1.65-1.25-1.65-1.02-.7.08-.69.08-.69 1.13.08 1.73 1.16 1.73 1.16 1 1.72 2.63 1.22 3.27.93.1-.73.39-1.22.71-1.5-2.5-.29-5.13-1.25-5.13-5.56 0-1.23.44-2.24 1.16-3.03-.12-.28-.5-1.43.11-2.98 0 0 .95-.3 3.09 1.16a10.75 10.75 0 0 1 5.62 0c2.14-1.46 3.08-1.16 3.08-1.16.62 1.55.24 2.7.12 2.98.72.79 1.16 1.8 1.16 3.03 0 4.32-2.63 5.27-5.14 5.55.4.35.76 1.03.76 2.08v3.09c0 .3.2.65.77.54A11.25 11.25 0 0 0 12 .75Z"/></svg>Code</a><a class="mh-btn" href="#demo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.8 20.2 7.4v9.2L12 21.2l-8.2-4.6V7.4z"/><path d="M3.8 7.4 12 12l8.2-4.6M12 12v9.2"/></svg>Interactive demo</a><a class="mh-btn" href="#citation"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3.5h9l4 4v13H6z"/><path d="M15 3.5v4h4"/><path d="M9.5 12.5h6M9.5 16h4"/></svg>BibTeX</a></div></div></header>
+<main><section class="block" id="abstract"><h2>Abstract</h2><p class="intro">Building compatibility structures over large correspondence sets is a major bottleneck in robust point cloud registration. When correspondences are ordered by geometric consistency, short prefixes often suffice, although the required length varies across pairs. We introduce Correspondence-Adaptive Budgets (CAB), a plug-and-play wrapper that selects a budget for each pair. A lightweight gate assigns hard pairs the full budget. Otherwise, the estimator processes larger prefixes until a controller, calibrated with Learn-then-Test within each difficulty group, deems the budget sufficient. This bounds the risk of missing a registration found by the full estimator to 1%, with 90% confidence, for any group mixture if pairs are i.i.d. within each group, and empirically across scenes. On a pre-registered blind test of 2,623 unseen pairs, CAB speeds up SC²-PCR, TurboReg and MAC by 1.68×, 2.10× and 2.71× on CPU (1.78–3.44× on GPU) above 30% overlap with non-inferior recall, while matching or exceeding full-budget speed at low overlap. On a second blind test with recalibration, CAB’s risk remains at most 0.31%, whereas marginal calibration exceeds 1% (1.7–2.5%) above 30% overlap. Across all 72 conditions, realized risk is at most 0.62%.</p></section>
+<section class="block" id="method" aria-labelledby="method-heading">
+<div class="kicker">Method</div>
+<h2 id="method-heading">Prioritize correspondences, then allocate computation per pair</h2>
+<p class="intro">CAB wraps an unchanged robust estimator. It reorders the correspondences so that small budgets are informative, then decides for each pair how many of them to use.</p>
+<figure class="flow" id="flow">
+<div class="flow-bar"><ol class="flow-steps" aria-label="Steps of the method"><li><button type="button" data-go="1" aria-label="Step 1: Input matches"><b>1</b><span aria-hidden="true">Input matches</span></button></li><li><button type="button" data-go="2" aria-label="Step 2: Ranking"><b>2</b><span aria-hidden="true">Ranking</span></button></li><li><button type="button" data-go="3" aria-label="Step 3: Gate"><b>3</b><span aria-hidden="true">Gate</span></button></li><li><button type="button" data-go="4" aria-label="Step 4: Budget"><b>4</b><span aria-hidden="true">Budget</span></button></li><li><button type="button" data-go="5" aria-label="Step 5: Stop or grow"><b>5</b><span aria-hidden="true">Stop or grow</span></button></li><li><button type="button" data-go="6" aria-label="Step 6: Return pose"><b>6</b><span aria-hidden="true">Return pose</span></button></li></ol>
+<div class="flow-nav"><button type="button" id="flow-prev" aria-label="Previous step">‹</button><button type="button" id="flow-play" aria-pressed="false">Play</button><button type="button" id="flow-next" aria-label="Next step">›</button></div></div>
+<div class="flow-canvas" id="flow-canvas" tabindex="0" role="region" aria-label="Method figure. Use the left and right arrow keys to step through it.">
+<svg id="flow-svg" viewBox="0 0 1340 456" role="img" aria-labelledby="flow-svg-title">
+<title id="flow-svg-title">Overview of Correspondence-Adaptive Budgets. (a) Correspondences are ranked by geometric compatibility. (b) A gate sends hard pairs to the full budget; other pairs run the estimator on growing prefixes until a calibrated controller stops.</title>
+<defs><marker id="fl-arrow" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 1 9 5 0 9z" fill="#8fa6a2"/></marker>
+<marker id="fl-arrow-on" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 1 9 5 0 9z" fill="#17645e"/></marker></defs>
+
+<text class="fl-h" x="14" y="30">(a) Prioritize correspondences</text>
+<g data-step="1">
+<text class="fl-t" x="225" y="58" text-anchor="middle">input matches <tspan class="m">C</tspan> (<tspan class="m">N</tspan> = 4,000)</text>
+<g id="fl-src" class="fl-src"></g><g id="fl-tgt" class="fl-tgt"></g><g id="fl-lines"></g>
+<text class="fl-cap fl-src-c" x="98" y="192" text-anchor="middle">source</text><text class="fl-cap fl-tgt-c" x="348" y="192" text-anchor="middle">target</text>
+</g>
+<g data-step="2">
+<rect class="fl-box" x="14" y="210" width="432" height="232" rx="10"/>
+<text class="fl-b" x="28" y="234">Compatibility ranking π</text>
+<g class="fl-legend"><rect class="t" x="334" y="225" width="10" height="10" rx="2"/><text class="fl-cap" x="348" y="234">true</text><rect class="o" x="381" y="225" width="10" height="10" rx="2"/><text class="fl-cap" x="395" y="234">outlier</text></g>
+<text class="fl-f" x="28" y="258"><tspan class="m">C</tspan><tspan class="sb" dy="3.5"><tspan class="m">ij</tspan></tspan><tspan dy="-3.5"> = 1 if |‖</tspan><tspan class="m">p</tspan><tspan class="sb" dy="3.5"><tspan class="m">i</tspan></tspan><tspan dy="-3.5"> − </tspan><tspan class="m">p</tspan><tspan class="sb" dy="3.5"><tspan class="m">j</tspan></tspan><tspan dy="-3.5">‖ − ‖</tspan><tspan class="m">q</tspan><tspan class="sb" dy="3.5"><tspan class="m">i</tspan></tspan><tspan dy="-3.5"> − </tspan><tspan class="m">q</tspan><tspan class="sb" dy="3.5"><tspan class="m">j</tspan></tspan><tspan dy="-3.5">‖| &lt; </tspan><tspan class="m">d</tspan></text>
+<text class="fl-cap" x="28" y="285">prefix</text><text class="fl-cap fl-cnt-l" x="28" y="301">true</text>
+<g id="fl-prefix"><g class="fl-pre"><line class="fl-dot" x1="138.4" y1="306" x2="138.4" y2="383"/><text class="fl-t" x="138.4" y="285" text-anchor="middle"><tspan class="m">C</tspan><tspan class="sb" dy="3.5">1</tspan></text><text class="fl-cnt" x="138.4" y="301" text-anchor="middle">88</text></g><g class="fl-pre"><line class="fl-dot" x1="212.8" y1="306" x2="212.8" y2="383"/><text class="fl-t" x="212.8" y="285" text-anchor="middle"><tspan class="m">C</tspan><tspan class="sb" dy="3.5">2</tspan></text><text class="fl-cnt" x="212.8" y="301" text-anchor="middle">94</text></g><g class="fl-pre"><line class="fl-dot" x1="287.2" y1="306" x2="287.2" y2="383"/><text class="fl-t" x="287.2" y="285" text-anchor="middle"><tspan class="m">C</tspan><tspan class="sb" dy="3.5">3</tspan></text><text class="fl-cnt" x="287.2" y="301" text-anchor="middle">95</text></g><g class="fl-pre"><line class="fl-dot" x1="361.6" y1="306" x2="361.6" y2="383"/><text class="fl-t" x="361.6" y="285" text-anchor="middle"><tspan class="m">C</tspan><tspan class="sb" dy="3.5">4</tspan></text><text class="fl-cnt" x="361.6" y="301" text-anchor="middle">95</text></g><g class="fl-pre"><line class="fl-dot" x1="436.0" y1="306" x2="436.0" y2="383"/><text class="fl-t" x="436.0" y="285" text-anchor="middle"><tspan class="m">C</tspan><tspan class="sb" dy="3.5">5</tspan></text><text class="fl-cnt" x="436.0" y="301" text-anchor="middle">95</text></g></g>
+<text class="fl-t" x="30" y="352"><tspan class="m">s</tspan><tspan class="sb" dy="3.5"><tspan class="m">i</tspan></tspan></text>
+<g id="fl-bars"></g>
+<line class="fl-axis" x1="60" y1="384.5" x2="442" y2="384.5"/>
+<text class="fl-cap" x="28" y="400">rank</text><text class="fl-cap" x="138.4" y="400" text-anchor="middle">250</text><text class="fl-cap" x="212.8" y="400" text-anchor="middle">500</text><text class="fl-cap" x="287.2" y="400" text-anchor="middle">1,000</text><text class="fl-cap" x="361.6" y="400" text-anchor="middle">2,000</text><text class="fl-cap" x="436.0" y="400" text-anchor="middle"><tspan class="m">N</tspan></text>
+<text class="fl-f" x="28" y="419"><tspan class="m">s</tspan><tspan class="sb" dy="3.5"><tspan class="m">i</tspan></tspan><tspan dy="-3.5"> = Σ</tspan><tspan class="sb" dy="3.5"><tspan class="m">a</tspan>∈<tspan class="m">A</tspan></tspan><tspan dy="-3.5"> </tspan><tspan class="m">C</tspan><tspan class="sb" dy="3.5"><tspan class="m">ia</tspan></tspan><tspan dy="-3.5"> (</tspan><tspan class="m">C</tspan><tspan class="sb" dy="3.5">:<tspan class="m">A</tspan></tspan><tspan dy="-3.5"> </tspan><tspan class="m">C</tspan><tspan class="sb" dy="3.5"><tspan class="m">AA</tspan></tspan><tspan dy="-3.5">)</tspan><tspan class="sb" dy="3.5"><tspan class="m">ia</tspan></tspan><tspan dy="-3.5">: anchor triangles that </tspan><tspan class="m">i</tspan> closes</text>
+<text class="fl-f" x="28" y="435"><tspan class="m">A</tspan>: the 100 most compatible of the 500 most distinctive</text>
+</g>
+
+<line class="fl-div" x1="458" y1="14" x2="458" y2="440"/>
+<text class="fl-h" x="482" y="30">(b) Allocate computation per pair</text>
+<g data-step="3">
+<text class="fl-t" x="478" y="235" text-anchor="middle">π(<tspan class="m">C</tspan>)</text>
+<path class="fl-arrow" id="fl-a-in" d="M498 230H528"/>
+<g class="fl-node" id="fl-gate"><path class="fl-shape" d="M568 191 607 230 568 269 529 230Z"/><text class="fl-b" x="568" y="235" text-anchor="middle">gate</text></g>
+<path class="fl-arrow fl-hard" id="fl-a-hard" d="M568 191V110H1273V195"/>
+<text class="fl-cap" x="926" y="101" text-anchor="middle">hard pairs: direct full-budget route</text>
+</g>
+<g data-step="4">
+<path class="fl-arrow" id="fl-a-staged" d="M607 230H651"/><text class="fl-lab" x="629" y="221" text-anchor="middle">staged</text>
+<g class="fl-node" id="fl-budget"><rect class="fl-shape" x="652" y="174" width="154" height="112" rx="9"/>
+<text class="fl-b" x="729" y="199" text-anchor="middle" id="fl-budget-t">Budget <tspan class="m">N</tspan><tspan class="sb" dy="3.5"><tspan class="m">k</tspan></tspan></text>
+<g id="fl-ladder"><rect class="fl-cell" x="666" y="210" width="22" height="19" rx="4"/><rect class="fl-cell" x="692" y="210" width="22" height="19" rx="4"/><rect class="fl-cell" x="718" y="210" width="22" height="19" rx="4"/><rect class="fl-cell" x="744" y="210" width="22" height="19" rx="4"/><rect class="fl-cell" x="770" y="210" width="22" height="19" rx="4"/></g><text class="fl-tiny" x="677" y="244" text-anchor="middle">250</text><text class="fl-tiny" x="703" y="244" text-anchor="middle">500</text><text class="fl-tiny" x="729" y="244" text-anchor="middle">1k</text><text class="fl-tiny" x="755" y="244" text-anchor="middle">2k</text><text class="fl-tiny" x="781" y="244" text-anchor="middle"><tspan class="m">N</tspan></text>
+<text class="fl-cap" x="729" y="272" text-anchor="middle">prefix <tspan class="m">C</tspan><tspan class="sb" dy="3.5"><tspan class="m">k</tspan></tspan><tspan dy="-3.5"> of </tspan>π(<tspan class="m">C</tspan>)</text></g>
+<path class="fl-arrow" id="fl-a-be" d="M806 230H837"/>
+<g class="fl-node" id="fl-est"><rect class="fl-shape" x="838" y="193" width="134" height="74" rx="9"/>
+<text class="fl-b" x="905" y="221" text-anchor="middle">Estimator</text><text class="fl-t" x="905" y="248" text-anchor="middle" id="fl-est-t"><tspan class="m">T̂</tspan><tspan class="sb" dy="3.5"><tspan class="m">k</tspan></tspan><tspan dy="-3.5"> = </tspan><tspan class="m">E</tspan>(<tspan class="m">C</tspan><tspan class="sb" dy="3.5"><tspan class="m">k</tspan></tspan><tspan dy="-3.5">)</tspan></text></g>
+<text class="fl-note" x="905" y="292" text-anchor="middle">unchanged: SC²-PCR,</text><text class="fl-note" x="905" y="307" text-anchor="middle">TurboReg or MAC</text>
+</g>
+<g data-step="5">
+<path class="fl-arrow" id="fl-a-ec" d="M972 230H1003"/><text class="fl-lab" x="988" y="221" text-anchor="middle"><tspan class="m">z</tspan><tspan class="sb" dy="3.5"><tspan class="m">k</tspan></tspan></text>
+<g class="fl-node" id="fl-ctrl"><path class="fl-shape" d="M1004 230 1026 172H1164L1186 230 1164 288H1026Z"/>
+<text class="fl-b" x="1095" y="209" text-anchor="middle">Stopping controller</text><text class="fl-t" x="1095" y="233" text-anchor="middle"><tspan class="m">p</tspan><tspan class="sb" dy="3.5"><tspan class="m">k</tspan></tspan><tspan dy="-3.5"> = Pr(</tspan><tspan class="m">s</tspan><tspan class="sb" dy="3.5"><tspan class="m">k</tspan></tspan><tspan dy="-3.5"> = 1 | </tspan><tspan class="m">z</tspan><tspan class="sb" dy="3.5"><tspan class="m">k</tspan></tspan><tspan dy="-3.5">)</tspan></text><text class="fl-small" x="1095" y="256" text-anchor="middle">stop: <tspan class="m">p</tspan><tspan class="sb" dy="3.5"><tspan class="m">k</tspan></tspan><tspan dy="-3.5"> ≥ </tspan>λ<tspan class="sb" dy="3.5"><tspan class="m">g</tspan></tspan><tspan dy="-3.5"> or </tspan><tspan class="m">k</tspan> = <tspan class="m">K</tspan></text></g>
+<g id="fl-meter"><text class="fl-lab" x="1029" y="157" text-anchor="end"><tspan class="m">p</tspan><tspan class="sb" dy="3.5"><tspan class="m">k</tspan></tspan></text><rect class="fl-track" x="1035" y="147" width="120" height="11" rx="5.5"/><rect class="fl-fill" id="fl-fill" x="1035" y="147" width="120" height="11" rx="5.5"/>
+<line class="fl-thr" x1="1131" y1="141" x2="1131" y2="164"/><text class="fl-lab" x="1131" y="135" text-anchor="middle">λ<tspan class="sb" dy="3.5"><tspan class="m">g</tspan></tspan></text><text class="fl-val" id="fl-val" x="1162" y="157">–</text></g>
+<path class="fl-arrow" id="fl-a-loop" d="M1095 288V334H729V287"/>
+<text class="fl-cap" x="912" y="352" text-anchor="middle"><tspan class="m">p</tspan><tspan class="sb" dy="3.5"><tspan class="m">k</tspan></tspan><tspan dy="-3.5"> &lt; </tspan>λ<tspan class="sb" dy="3.5"><tspan class="m">g</tspan></tspan><tspan dy="-3.5">: grow to the next budget </tspan><tspan class="m">N</tspan><tspan class="sb" dy="3.5"><tspan class="m">k</tspan>+1</tspan></text>
+<g id="fl-groups"><text class="fl-cap" x="1251" y="330" text-anchor="middle">group <tspan class="m">g</tspan>, fixed at stage 1</text>
+<g class="fl-chip" data-g="easy"><rect x="1174" y="339" width="44" height="20" rx="5"/><text class="fl-chip-t" x="1196" y="353" text-anchor="middle">easy</text></g>
+<g class="fl-chip" data-g="medium"><rect x="1222" y="339" width="60" height="20" rx="5"/><text class="fl-chip-t" x="1252" y="353" text-anchor="middle">medium</text></g>
+<g class="fl-chip" data-g="hard"><rect x="1286" y="339" width="44" height="20" rx="5"/><text class="fl-chip-t" x="1308" y="353" text-anchor="middle">hard</text></g></g>
+</g>
+<g data-step="6">
+<path class="fl-arrow" id="fl-a-stop" d="M1186 230H1215"/><text class="fl-lab" x="1201" y="219" text-anchor="middle">stop</text>
+<g class="fl-node" id="fl-ret"><rect class="fl-shape" x="1216" y="195" width="114" height="70" rx="9"/>
+<text class="fl-b" x="1272" y="220" text-anchor="middle">Return pose</text><text class="fl-star" id="fl-star" x="1256" y="253" text-anchor="middle">★</text><text class="fl-t fl-big" x="1282" y="252" text-anchor="middle"><tspan class="m">T̂</tspan></text></g>
+<text class="fl-ok" x="1272" y="286" text-anchor="middle">risk ≤ 1%,</text><text class="fl-ok" x="1272" y="301" text-anchor="middle">90% confidence</text>
+</g>
+<circle id="fl-ghost" class="fl-token" r="6.5" cx="568" cy="191"/><circle id="fl-token" class="fl-token" r="6.5" cx="498" cy="230"/>
+</svg>
+</div>
+<figcaption class="flow-caption" id="flow-caption" aria-live="polite"><strong>1. Input matches</strong> A pair of scans comes with <i>N</i> = 4,000 putative correspondences from descriptor matching, most of them outliers. The standard configuration runs the estimator once on all of them: the full budget.</figcaption>
+</figure>
+<p class="note">Adapted from Fig. 2 of the paper. Prefix counts follow the paper’s example pair; the point clouds and controller values are illustrative. <span class="flow-swipe">Swipe the figure to see both panels.</span></p>
+</section>
+
+<section class="block" id="ranking" aria-labelledby="ranking-title">
+<div class="kicker">Correspondence ordering</div><h2 id="ranking-title">Which matches should go first?</h2>
+<p class="intro">Move the slider to compare both rankings at the same budget.</p>
+<div class="rank-demo">
+<div class="rank-control"><div class="rank-range"><label for="rank-budget">Matches kept <output id="rank-top" for="rank-budget">12 of 32</output></label><input id="rank-budget" type="range" min="1" max="32" value="12" aria-valuetext="12 of 32 matches"><div class="rank-ticks" aria-hidden="true"><span>1</span><span>8</span><span>16</span><span>24</span><span>32</span></div></div><div class="rank-tools"><div class="rank-legend" aria-hidden="true"><span><i></i> Correct</span><span><i></i> Incorrect</span></div><button id="rank-replay" class="rank-replay" type="button">Play reveal</button></div></div>
+<div class="rank-grid">
+<article class="rank-card"><div class="rank-heading"><h3>Lowe ratio</h3><span>Descriptor evidence</span></div><p>Ranks by <i>d</i>₁ / <i>d</i>₂. Smaller ratios favor more distinctive matches.</p><div class="rank-view"><div class="rank-view-labels" aria-hidden="true"><span>Source points</span><span>Target points</span></div><svg id="rank-map-lowe" viewBox="0 0 460 253" aria-hidden="true"></svg></div><div class="rank-measure"><div class="rank-dots" id="rank-lowe" aria-hidden="true"></div><strong id="rank-stat-lowe"></strong></div></article>
+<article class="rank-card"><div class="rank-heading"><h3>Geometric consistency</h3><span>Spatial evidence</span></div><p>Favors matches that preserve distances to paired anchors.</p><div class="rank-view"><div class="rank-view-labels" aria-hidden="true"><span>Source points</span><span>Target points</span></div><svg id="rank-map-geo" viewBox="0 0 460 253" aria-hidden="true"></svg></div><div class="rank-measure"><div class="rank-dots" id="rank-geo" aria-hidden="true"></div><strong id="rank-stat-geo"></strong></div></article>
+</div><p id="rank-summary" class="rank-summary" aria-live="polite"></p></div>
+<p class="note">Synthetic rose with a slight display rotation on the target. The anchor-distance ranking is illustrative, not a benchmark result.</p>
+<noscript><p>Enable JavaScript to compare the two rankings.</p></noscript>
+</section>
+<section class="block" id="demo"><div class="kicker">Interactive demo</div><h2>When is a smaller budget enough?</h2><p class="intro demo-intro">Compare CAB with the full budget on easy and hard scan pairs.</p><div class="demo"><div class="scene"><canvas id="cloud" tabindex="0" aria-label="3D illustration of two partial scans of a vintage camera. Drag or use arrow keys to orbit.">This demo requires a browser with Canvas support.</canvas><div class="scene-meta" aria-hidden="true"><span>SYNTHETIC CAMERA SCANS</span><span id="sceneStatus">UNALIGNED</span></div><div class="heat-scale" id="heat-scale" hidden><span>Geometric consistency</span><span class="heat-ramp" aria-hidden="true"></span><span class="heat-range"><span>Lower</span><span>Higher</span></span></div><div class="zoom"><button type="button" id="zoom-in" aria-label="Zoom in">+</button><button type="button" id="zoom-out" aria-label="Zoom out">−</button><button type="button" id="reset-view" aria-label="Reset camera">⌂</button></div><div class="legend" aria-hidden="true"><span><i style="background:#6cddd0"></i>Reference</span><span><i style="background:#ffc172"></i>Moving scan</span><span class="match-key" id="match-key" hidden><i></i>Correspondences</span></div></div><div class="panel"><div class="panel-options"><fieldset><legend>Scan pair</legend><div class="group"><button type="button" data-case="easy" aria-pressed="true">Easy</button><button type="button" data-case="hard" aria-pressed="false">Hard</button></div></fieldset><fieldset><legend>Budget policy</legend><div class="group"><button type="button" data-mode="cab" aria-pressed="true">CAB</button><button type="button" data-mode="full" aria-pressed="false">Full budget</button></div></fieldset></div><label class="heat-control"><input id="heat-toggle" type="checkbox" checked>Geometric heatmap</label><div class="action"><button type="button" class="primary" id="play">Play registration</button><button type="button" id="reset">Reset</button></div><label class="track-label" for="timeline"><span>Registration timeline</span><output id="phase">Unaligned</output></label><input id="timeline" type="range" min="0" max="100" step="0.1" value="0" aria-valuetext="Unaligned"><div class="readout"><strong id="budget" aria-live="polite">500 / 4,000 correspondences</strong><progress class="budget-meter" id="budget-meter" max="4000" value="500" aria-label="Selected correspondence budget out of 4,000"></progress><span class="budget-share" id="budget-share">12.5% of the full budget</span><p id="decision">Early stop: this case uses the first ordered prefix.</p></div></div></div><p class="note">Synthetic replay: both policies use the same preset motion. The heatmap shows anchor-distance agreement, not measured CAB scores. Budgets follow two 3DMatch examples (Fig. 4).</p><noscript><p>Enable JavaScript to use the interactive viewer.</p></noscript></section>
+<section class="block" id="algorithm" aria-labelledby="method-title">
+<figure class="algorithm"><figcaption class="algo-head"><strong id="method-title">Algorithm · Inference</strong><span>Highlight follows the demo</span></figcaption>
+<ol class="algo-lines">
+<li data-algo="order" aria-current="step"><code>π, h ← two-pass ordering and gate signals from C</code></li>
+<li data-algo="gate"><code><b>if</b> hard(h): <b>return</b> E(C)</code></li>
+<li data-algo="loop"><code><b>for</b> each budget N<sub>k</sub> in the ladder:</code></li>
+<li class="nested" data-algo="estimate"><code>T<sub>k</sub> ← E(first N<sub>k</sub> matches in π), or E(C) at full budget</code></li>
+<li class="nested" data-algo="signals"><code>z<sub>k</sub> ← stage signals; assign group g from z<sub>1</sub> at the first stage</code></li>
+<li class="nested" data-algo="stop"><code><b>if</b> stop<sub>g</sub>(z<sub>k</sub>) or final stage: <b>return</b> T<sub>k</sub></code></li>
+</ol><p class="trace-text"><strong>Demo trace:</strong> <span id="algo-trace">Order the putative matches before choosing a budget.</span></p></figure>
+<p class="note">Adapted from Algorithm 1. C: correspondences. E: estimator. Stopping is group-calibrated; the trace is illustrative.</p></section>
+<section class="block" id="results"><h2>Blind-test results</h2><p class="intro">1,976 pairs with &gt;30% overlap. CPU speed-ups vs. each estimator’s full budget (Table 3).</p><div class="tablewrap" tabindex="0" role="region" aria-label="Blind-test results table"><table aria-label="Blind-test speed, recall, risk and operations" aria-describedby="results-note"><thead><tr><th scope="col">Estimator</th><th scope="col">CPU speed-up</th><th scope="col">Recall: full budget / CAB</th><th scope="col">Recall loss<br><small>pp [95% upper bound]</small></th><th scope="col">Risk<br><small>95% upper bound</small></th><th scope="col">Operation<br>reduction</th></tr></thead><tbody><tr><th scope="row">SC²-PCR</th><td class="kpi-speed"><span>1.68×</span><span class="kpi-bar" style="--fill:31px" aria-hidden="true"></span></td><td>93.1% / 93.1%</td><td>0.00 [0.00]</td><td>0.16%</td><td>1.96×</td></tr><tr><th scope="row">TurboReg</th><td class="kpi-speed"><span>2.10×</span><span class="kpi-bar" style="--fill:38.75px" aria-hidden="true"></span></td><td>92.9% / 92.9%</td><td>0.00 [0.00]</td><td>0.16%</td><td>2.45×</td></tr><tr><th scope="row">MAC</th><td class="kpi-speed"><span>2.71×</span><span class="kpi-bar" style="--fill:50px" aria-hidden="true"></span></td><td>92.6% / 92.5%</td><td>0.10 [0.25]</td><td>0.32%</td><td>2.42×</td></tr></tbody></table></div><div class="mobile-results"><article class="mobile-result"><h3>SC²-PCR <span>1.68× <small>CPU speed-up</small></span></h3><dl><div><dt>Recall · full / CAB</dt><dd>93.1% / 93.1%</dd></div><div><dt>Recall loss · pp [95% UB]</dt><dd>0.00 [0.00]</dd></div><div><dt>Risk · 95% UB</dt><dd>0.16%</dd></div><div><dt>Operation reduction</dt><dd>1.96×</dd></div></dl></article><article class="mobile-result"><h3>TurboReg <span>2.10× <small>CPU speed-up</small></span></h3><dl><div><dt>Recall · full / CAB</dt><dd>92.9% / 92.9%</dd></div><div><dt>Recall loss · pp [95% UB]</dt><dd>0.00 [0.00]</dd></div><div><dt>Risk · 95% UB</dt><dd>0.16%</dd></div><div><dt>Operation reduction</dt><dd>2.45×</dd></div></dl></article><article class="mobile-result"><h3>MAC <span>2.71× <small>CPU speed-up</small></span></h3><dl><div><dt>Recall · full / CAB</dt><dd>92.6% / 92.5%</dd></div><div><dt>Recall loss · pp [95% UB]</dt><dd>0.10 [0.25]</dd></div><div><dt>Risk · 95% UB</dt><dd>0.32%</dd></div><div><dt>Operation reduction</dt><dd>2.42×</dd></div></dl></article></div><p class="note results-scroll">Swipe the table to see all metrics.</p><p class="note" id="results-note">pp = percentage points. Bounds are one-sided; risk counts full-budget successes missed by CAB (exact binomial bound). Operation reduction compares counts, not runtime.</p></section>
+<section class="block" id="citation"><div class="cite-head"><h2>Citation</h2><button type="button" id="copy">Copy BibTeX</button></div><p class="citation-text">Aleix Francia Albert and Neil De La Fuente. <cite>Not All Pairs Need All Correspondences: Correspondence-Adaptive Budgets with Calibrated Risk for Robust Point Cloud Registration</cite>. Manuscript.</p><p class="note" id="copy-status" aria-live="polite">Provisional citation.</p><details class="bib-details"><summary>BibTeX source</summary><pre id="bib">@unpublished{cab,
+  title = {Not All Pairs Need All Correspondences: Correspondence-Adaptive Budgets with Calibrated Risk for Robust Point Cloud Registration},
+  author = {Francia Albert, Aleix and De La Fuente, Neil},
+  note = {Manuscript}
+}</pre></details></section></main><footer>CAB · Correspondence-Adaptive Budgets</footer>
+<script>
+'use strict';
+// Set the arXiv URL when the manuscript becomes available.
+const links={arxiv:''};
+const $=id=>document.getElementById(id);
+for(const [key,url] of Object.entries(links)){if(url){const a=$(key+'-link');a.href=url;a.removeAttribute('aria-disabled');a.querySelector('small').remove();}}
+const canvas=$('cloud'),ctx=canvas.getContext('2d');
+const initial={yaw:-Math.PI/4,pitch:Math.PI/4,zoom:1.01};
+const state={...initial,pair:'easy',mode:'cab',t:0,frame:0,playing:false};
+let seed=471;
+function random(){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;}
+const points=[];
+const TAU=2*Math.PI;
+function sample(n,make,tone){for(let i=0;i<Math.round(n*.65);i++){const v=make(random(),random());points.push({p:v,tone:tone*(.67+.33*random())});}}
+// Rounded, stippled body with separate metal plates and glass elements.
+function shell(cx,cy,cz,w,h,d,r,n,tone){
+ const half=[w/2,h/2,d/2],center=[cx,cy,cz];
+ for(let axis=0;axis<3;axis++)for(const sign of [-1,1]){
+  const u=(axis+1)%3,v=(axis+2)%3;
+  sample(Math.round(n*half[u]*half[v]),(a,b)=>{
+   const q=[0,0,0];q[axis]=sign*half[axis];q[u]=(2*a-1)*half[u];q[v]=(2*b-1)*half[v];
+   const core=q.map((x,i)=>Math.max(-half[i]+r,Math.min(half[i]-r,x))),delta=q.map((x,i)=>x-core[i]);
+   const len=Math.hypot(...delta);
+   return q.map((_,i)=>center[i]+core[i]+r*delta[i]/len);
+  },tone*(axis===1?.92:axis===2?1:.78));
+ }
+}
+function barrel(cx,cy,z0,z1,r0,r1,n,tone){sample(n,(a,b)=>{const theta=TAU*a,r=r0+(r1-r0)*b;return [cx+r*Math.cos(theta),cy+r*Math.sin(theta),z0+(z1-z0)*b];},tone);}
+function ring(cx,cy,z,inner,outer,n,tone,curve=0){sample(n,(a,b)=>{const theta=TAU*a,r=Math.sqrt(inner*inner+(outer*outer-inner*inner)*b);return [cx+r*Math.cos(theta),cy+r*Math.sin(theta),z+curve*(r/outer)**2];},tone);}
+function dial(x,y,z,r,h,n){
+ sample(n,(a,b)=>{const t=TAU*a,rr=r+.018*Math.cos(32*t);return [x+rr*Math.cos(t),y+b*h,z+rr*Math.sin(t)];},.91);
+ sample(Math.round(n*.65),(a,b)=>{const t=TAU*a,rr=r*Math.sqrt(b);return [x+rr*Math.cos(t),y+h,z+rr*Math.sin(t)];},.79);
+}
+shell(0,1.31,.25,4.75,2.15,1.32,.17,980,.53);
+shell(0,2.35,.25,4.73,.26,1.30,.09,520,.96);
+shell(0,.28,.25,4.68,.19,1.29,.08,300,.86);
+shell(-1.89,1.29,-.47,.63,1.63,.27,.11,480,.70);
+shell(.12,2.62,.28,1.10,.40,.94,.14,430,.80);
+shell(1.55,2.10,-.49,.62,.33,.19,.06,700,.95);
+shell(-1.39,2.09,-.47,.38,.26,.17,.054,390,.78);
+dial(-1.40,2.46,.25,.34,.21,300);dial(1.45,2.46,.24,.30,.28,310);dial(1.92,2.46,-.02,.15,.17,95);
+const lx=.39,ly=1.34;
+barrel(lx,ly,-.45,-.73,.92,.88,490,.92);
+barrel(lx,ly,-.73,-1.24,.88,.81,700,.72);
+barrel(lx,ly,-1.24,-1.61,.81,.95,630,.85);
+barrel(lx,ly,-1.61,-1.84,.95,.95,660,.98);
+ring(lx,ly,-1.84,.74,.95,760,1);
+ring(lx,ly,-1.74,.57,.74,410,.86);
+ring(lx,ly,-1.69,0,.57,500,.54,-.075);
+for(let k=0;k<64;k++){const theta=k*TAU/64;sample(10,(a,b)=>{const t=theta+(a-.5)*.019;return [lx+.957*Math.cos(t),ly+.957*Math.sin(t),-1.83+b*.19];},.93);}
+for(const p of points){const [x,y,z]=p.p;
+ p.ref=x+.22*z<1.74;p.easy=x+.17*z>-1.7;p.hard=x+.30*z>.09;
+ p.moving=[x+(random()-.5)*.027,y+(random()-.5)*.027,z+(random()-.5)*.027];
+}
+const distance=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2]);
+const matches={};for(const pair of ['easy','hard']){
+ const shared=points.filter(p=>p.ref&&p[pair]&&p.p[1]>.28);
+ const sample=Array.from({length:40},(_,i)=>shared[Math.floor((i+.43)*shared.length/40)]);
+ const anchors=Array.from({length:12},(_,i)=>shared[Math.floor((i+.73)*shared.length/12)]);
+ matches[pair]=sample.map((p,i)=>{
+  const bad=pair==='hard'?i%2===0||i%7===0:i%3===0;
+  const offset=p.p[0]<1.35?.58:-.58;
+  const target=bad?[p.moving[0]+offset,p.moving[1]+.12,p.moving[2]-.26]:p.moving;
+  const error=anchors.reduce((sum,a)=>sum+Math.abs(distance(p.p,a.p)-distance(target,a.moving)),0)/anchors.length;
+  return {source:p.p,target,score:Math.exp(-error/.19)};
+ }).sort((a,b)=>b.score-a.score);
+}
+const heatPalette=[[101,127,184],[75,192,173],[255,219,107]];
+function heatColor(score){const v=Math.min(1,Math.max(0,score))*2,i=Math.min(1,Math.floor(v)),t=v-i;return `rgb(${heatPalette[i].map((c,j)=>Math.round(c+(heatPalette[i+1][j]-c)*t)).join(',')})`;}
+const heatOn=()=>$('heat-toggle').checked;
+function syncHeat(){ $('heat-scale').hidden=!(heatOn()&&state.t>0&&state.t<.93); }
+$('heat-toggle').addEventListener('change',()=>{syncHeat();draw();});
+const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
+function turn(p,r){const c=Math.cos(r),s=Math.sin(r);return [p[0]*c+p[2]*s,p[1],-p[0]*s+p[2]*c];}
+function moving(p){const q=clamp((state.t-.34)/.66,0,1),e=1-q*q*(3-2*q),hard=state.pair==='hard';const r=turn(p,(hard?-.62:.35)*e);return [r[0]+(hard?2.1:1.65)*e,r[1]+.22*e,r[2]-1.16*e];}
+function draw(){const {width:w,height:h}=canvas.getBoundingClientRect();if(!w||!h||!ctx)return;const dpr=Math.min(devicePixelRatio||1,2);if(canvas.width!==Math.round(w*dpr)||canvas.height!==Math.round(h*dpr)){canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);}ctx.setTransform(dpr,0,0,dpr,0,0);const bg=ctx.createRadialGradient(w*.52,h*.48,0,w*.52,h*.48,w*.68);bg.addColorStop(0,'#20353b');bg.addColorStop(1,'#101e23');ctx.fillStyle=bg;ctx.fillRect(0,0,w,h);const scale=Math.min(w/10.8,h/6.6)*state.zoom;const cp=Math.cos(state.pitch),sp=Math.sin(state.pitch);
+function project(p){const [x,y0,z]=turn(p,state.yaw),y=y0-1.05;const depth=y*sp+z*cp;const f=12/(12+depth);return [w*.48+x*scale*f,h*.52-(y*cp-z*sp)*scale*f,depth];}
+ctx.strokeStyle='#405a5d60';ctx.lineWidth=.7;for(let i=-4;i<=4;i++){for(const [a,b] of [[[i,-.03,-3.4],[i,-.03,3.4]],[[-4,-.03,i*.85],[4,-.03,i*.85]]]){const A=project(a),B=project(b);ctx.beginPath();ctx.moveTo(A[0],A[1]);ctx.lineTo(B[0],B[1]);ctx.stroke();}}
+const visible=state.t>0&&state.t<.93;
+const heat=heatOn();
+const pairs=visible?matches[state.pair].slice(0,state.mode==='cab'&&state.pair==='easy'?9:30).reverse().map(p=>[project(p.source),project(moving(p.target)),p.score]):[];
+const fade=1-clamp((state.t-.34)/.59,0,1);
+for(const [a,b,score] of pairs){ctx.strokeStyle=heat?heatColor(score):'#dae8c5';ctx.globalAlpha=(heat?.42+.45*score:.39)*fade;ctx.lineWidth=heat?.8+1.05*score:.85;ctx.beginPath();ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1]);ctx.stroke();}ctx.globalAlpha=1;
+const projected=[];for(const p of points){if(p.ref)projected.push([...project(p.p),0,p.tone]);if(p[state.pair])projected.push([...project(moving(p.moving)),1,p.tone]);}projected.sort((a,b)=>b[2]-a[2]);const size=clamp(scale*.020,1.05,2.35);for(const [x,y,z,m,a] of projected){ctx.fillStyle=m?'#ffc172':'#6cddd0';ctx.globalAlpha=a*clamp(.92-z*.075,.33,1);ctx.fillRect(x,y,size,size);}ctx.globalAlpha=1;if(pairs.length){ctx.lineWidth=1;ctx.globalAlpha=.85*fade;for(const [a,b,score] of pairs){for(const [v,c] of [[a,'#a8fff2'],[b,'#ffe0ac']]){ctx.strokeStyle=heat?heatColor(score):c;ctx.beginPath();ctx.arc(v[0],v[1],2.8,0,Math.PI*2);ctx.stroke();}}ctx.globalAlpha=1;}}
+const algoRows=[...document.querySelectorAll('[data-algo]')];
+function syncAlgorithm(){const t=state.t, hard=state.pair==='hard';let step='',text='';
+ if(state.mode==='full'){text='Full-budget baseline: run E(C) directly, without CAB’s gate or stopping rule.';}
+ else if(t===0){step='order';text='Order the putative matches before choosing a budget.';}
+ else if(hard||t<.13){step='gate';text=hard?'Hard pair: bypass the ladder and return the estimate from all 4,000 matches.':'The gate lets this pair enter the budget ladder.';}
+ else if(t<.34){step='estimate';text='Estimate a pose using the first 500 ordered matches.';}
+ else if(t<.62){step='signals';text='Read the first-stage signals and assign the calibration group.';}
+ else{step='stop';text='The illustrative easy case returns at 500 matches when the calibrated stop rule passes.';}
+ const trace=$('algo-trace');if(trace.textContent===text)return;trace.textContent=text;for(const row of algoRows){if(row.dataset.algo===step)row.setAttribute('aria-current','step');else row.removeAttribute('aria-current');}}
+let queuedDraw=0;
+function scheduleDraw(){if(!queuedDraw)queuedDraw=requestAnimationFrame(()=>{queuedDraw=0;draw();});}
+function setProgress(t,updateThumb=true){state.t=t;syncAlgorithm();syncHeat();$('match-key').hidden=!(t>0&&t<.93);const phase=t===0?'Unaligned':t<.34?'Correspondences':t<1?'Aligning':'Aligned';const timeline=$('timeline');if(updateThumb)timeline.value=String(Math.round(t*1000)/10);timeline.style.setProperty('--range-progress',`${t*100}%`);if(!updateThumb)timeline.setAttribute('aria-valuetext',`${Math.round(t*100)}%: ${phase}`);else timeline.setAttribute('aria-valuetext',phase);if($('phase').textContent!==phase){$('phase').textContent=phase;$('sceneStatus').textContent=phase.toUpperCase();}if(updateThumb){if(queuedDraw){cancelAnimationFrame(queuedDraw);queuedDraw=0;}draw();}else scheduleDraw();}
+function policy(){syncAlgorithm();const early=state.pair==='easy'&&state.mode==='cab';$('budget-meter').value=early?500:4000;$('budget-share').textContent=(early?'12.5%':'100%')+' of the full budget';$('budget').textContent=(early?'500':'4,000')+' / 4,000 correspondences';$('decision').textContent=state.mode==='full'?'Baseline: send all correspondences to the estimator.':early?'Early stop: use the first ordered prefix.':'Hardness gate: skip early stages and use the full budget.';}
+function stop(){cancelAnimationFrame(state.frame);state.playing=false;$('play').textContent=state.t===1?'Replay registration':state.t?'Resume registration':'Play registration';}
+function reset(){stop();setProgress(0);$('play').textContent='Play registration';}
+for(const [attr,key] of [['case','pair'],['mode','mode']]){const buttons=[...document.querySelectorAll('[data-'+attr+']')];for(const b of buttons)b.addEventListener('click',()=>{state[key]=b.dataset[attr];for(const other of buttons)other.setAttribute('aria-pressed',String(other===b));if(key==='pair'){reset();}else{stop();draw();}policy();});}
+$('play').addEventListener('click',()=>{if(state.playing){stop();return;}if(state.t===1)setProgress(0);if(matchMedia('(prefers-reduced-motion: reduce)').matches){setProgress(1);stop();return;}state.playing=true;$('play').textContent='Pause';const base=state.t;let start;const tick=now=>{if(start===undefined)start=now;setProgress(Math.min(1,base+(now-start)/6000));if(state.t===1)stop();else state.frame=requestAnimationFrame(tick);};state.frame=requestAnimationFrame(tick);});
+$('timeline').addEventListener('input',e=>{cancelAnimationFrame(state.frame);setProgress(Number(e.target.value)/100,false);if(state.playing)stop();else {const text=state.t===1?'Replay registration':state.t?'Resume registration':'Play registration';if($('play').textContent!==text)$('play').textContent=text;}});$('reset').addEventListener('click',reset);
+function orbit(dx,dy){state.yaw+=dx;state.pitch=clamp(state.pitch+dy,-.43,1.2);draw();}
+let pointer=null,lastX=0,lastY=0;canvas.addEventListener('pointerdown',e=>{if(pointer!==null)return;pointer=e.pointerId;lastX=e.clientX;lastY=e.clientY;canvas.setPointerCapture(pointer);});canvas.addEventListener('pointermove',e=>{if(e.pointerId!==pointer)return;orbit((e.clientX-lastX)*.009,(e.clientY-lastY)*.009);lastX=e.clientX;lastY=e.clientY;});for(const event of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(event,e=>{if(e.pointerId===pointer)pointer=null;});
+canvas.addEventListener('keydown',e=>{const d={ArrowLeft:[-.12,0],ArrowRight:[.12,0],ArrowUp:[0,.12],ArrowDown:[0,-.12]}[e.key];if(d){e.preventDefault();orbit(...d);}});
+$('zoom-in').onclick=()=>{state.zoom=clamp(state.zoom+.15,.65,1.7);draw();};$('zoom-out').onclick=()=>{state.zoom=clamp(state.zoom-.15,.65,1.7);draw();};$('reset-view').onclick=()=>{Object.assign(state,initial);draw();};
+$('copy').onclick=async()=>{const bib=$('bib');try{await navigator.clipboard.writeText(bib.textContent);$('copy-status').textContent='BibTeX copied.';}catch{bib.closest('details').open=true;const range=document.createRange();range.selectNodeContents(bib);const sel=getSelection();sel.removeAllRanges();sel.addRange(range);$('copy-status').textContent='BibTeX selected. Use Ctrl+C or Command+C to copy.';}};
+new ResizeObserver(draw).observe(canvas);policy();draw();
+// Run only once, once most of the viewer is on screen. Manual input takes priority.
+const motionPreference=matchMedia('(prefers-reduced-motion: reduce)');
+if(!motionPreference.matches&&'IntersectionObserver' in window){
+ const demo=$('demo');
+ let armed=true;
+ const disarm=()=>{armed=false;observer.disconnect();};
+ const observer=new IntersectionObserver(entries=>{
+  if(!armed||motionPreference.matches||document.hidden||!entries.some(entry=>entry.isIntersecting&&entry.intersectionRatio>=.65))return;
+  disarm();
+  if(!state.playing&&state.t===0)$('play').click();
+ },{threshold:.65});
+ for(const event of ['pointerdown','keydown','input','click'])demo.addEventListener(event,disarm,{capture:true,once:true});
+ observer.observe(canvas);
+}
+
+</script><script>
+(()=>{
+ const budget=document.getElementById('rank-budget');
+ const anchors=[[-.85,.2,.2],[.74,.21,.28],[.07,-.76,.4],[-.15,.78,.15],[.08,-1.24,.03]];
+ const pose=([x,y,z])=>[1.6+.8*x-.6*z,y+.2,-.7+.6*x+.8*z];
+ const dist=(a,b)=>Math.hypot(...a.map((x,i)=>x-b[i]));
+ let seed=6427;const rng=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
+ const scene=[],features=[];
+ const polar=(r,a,z)=>[r*Math.cos(a),r*Math.sin(a),z];
+ // Sample the actual curved surfaces used by the synthetic correspondence geometry.
+ for(let layer=0;layer<5;layer++){
+  const n=[8,7,6,5,4][layer], radius=[1.08,.91,.71,.51,.32][layer];
+  for(let j=0;j<n;j++){
+   const angle=j*2*Math.PI/n+layer*.67+.13;
+   const petal=(t,u)=>{
+    const w=Math.sin(Math.PI*t*.85)**.72;
+    const rr=radius*(.36+.68*t-.19*u*u*w)*(1+.045*Math.sin(3*angle));
+    const aa=angle+.49*u*w+.16*t;
+    return polar(rr,aa,.065+layer*.14+.17*t-.15*u*u+.07*Math.sin(t*5+u*3));
+   };
+   for(let k=0;k<96;k++){
+    const t=.18+.82*rng(),u=rng()*2-1;
+    scene.push({v:petal(t,u),shade:.31+.54*t+.13*rng(),rim:t>.86,id:'petal',layer});
+   }
+   features.push({v:petal(.91,(j%3-1)*.27)});
+  }
+ }
+ for(let i=0;i<230;i++){
+  const t=rng(),a=rng()*Math.PI*2;scene.push({v:[.13*Math.sin(t*1.6)+Math.cos(a)*.046,-.66-1.12*t,Math.sin(a)*.046],shade:.44+.46*rng(),id:'leaf'});
+ }
+ for(const [side,dy] of [[-1,.04],[1,-.35]]){
+  const leaf=(t,u)=>[side*(.08+.63*t),-.98+dy+.34*t+u*.18*Math.sin(Math.PI*t),.06+.15*Math.sin(Math.PI*t)*(1-u*u)];
+  for(let i=0;i<200;i++)scene.push({v:leaf(rng(),rng()*2-1),shade:.33+.55*rng(),id:'leaf'});
+  features.push({v:leaf(.81,.25)});
+ }
+ const candidates=Array.from({length:32},(_,i)=>{
+  const source=features[(i*13)%features.length].v, expected=pose(source);
+  const correct=i%4<2||i%9===0;
+  const other=features[(i*13+Math.floor(features.length*.53))%features.length].v;
+  const targetPoint=correct?source:other, target=pose(targetPoint);
+  const d2=.78+(i*7%13)*.045;
+  const d1=d2*(.26+(i*19%32)*.021+(correct?0:.018));
+  const error=anchors.reduce((e,a)=>e+Math.abs(dist(source,a)-dist(target,pose(a))),0)/anchors.length;
+  return {id:i,correct,lowe:d1/d2,geo:error,source,targetPoint};
+ });
+ const NS='http://www.w3.org/2000/svg';
+ const node=(tag,attrs)=>{const n=document.createElementNS(NS,tag);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,v);return n;};
+ const coord=([x,y,z],right)=>{
+  const u=67*x+12*z,v=-64*y-24*z;
+  const a=right?-.16:0;
+  return [(right?354:106)+u*Math.cos(a)-v*Math.sin(a),113+(right?2:0)+u*Math.sin(a)+v*Math.cos(a)];
+ };
+ const rows=['lowe','geo'].map(metric=>{
+  const sorted=[...candidates].sort((a,b)=>a[metric]-b[metric]||a.id-b.id);
+  const grid=document.getElementById('rank-'+metric), svg=document.getElementById('rank-map-'+metric);
+  const frame=node('g',{}), wires=node('g',{}), pts=node('g',{}), ends=node('g',{});svg.append(frame,pts,wires,ends);
+  frame.append(node('line',{x1:230,x2:230,y1:42,y2:221,class:'rank-divider'}));
+  for(const {v,shade,id,layer,rim} of scene){
+   for(const right of [false,true]){
+    const [cx,cy]=coord(v,right);
+    const fill=id==='leaf'?'#75af94':rim?'#f5c5da':layer<2?'#c36c95':layer<4?'#ef98bc':'#f1b4ce';
+    pts.append(node('circle',{cx,cy,r:rim?1.02:.79,fill,opacity:shade.toFixed(2)}));
+   }
+  }
+  const marks=sorted.map(c=>{
+   const dot=document.createElement('span');dot.className='rank-dot';grid.append(dot);
+   const [x1,y1]=coord(c.source,false),[x2,y2]=coord(c.targetPoint,true);
+   const path=node('path',{d:`M${x1},${y1} C${x1+65},${y1} ${x2-65},${y2} ${x2},${y2}`,class:'rank-wire '+(c.correct?'is-correct':'is-wrong')});wires.append(path);
+   const hot=node('path',{d:path.getAttribute('d'),class:'rank-hit'});wires.append(hot);
+   const tip=node('g',{class:'rank-tip '+(c.correct?'is-correct':'is-wrong')});
+   tip.append(node('circle',{cx:x1,cy:y1,r:2.8}),node('circle',{cx:x2,cy:y2,r:2.8}));ends.append(tip);
+   const focus=on=>{
+    path.classList.toggle('spot',on);tip.classList.toggle('spot',on);svg.classList.toggle('inspecting',on);
+   };
+   for(const el of [hot,dot]){el.addEventListener('pointerenter',()=>{if(hot.classList.contains('active'))focus(true);});el.addEventListener('pointerleave',()=>focus(false));}
+   return {dot,path,tip,hot};
+  });
+  return {sorted,marks,stat:document.getElementById('rank-stat-'+metric)};
+ });
+ let previousK=0,previousLatest=-1,rankFrame=0;
+ const redraw=(latest=-1)=>{
+  const k=Number(budget.value); const label=`${k} of 32`;
+  document.getElementById('rank-top').textContent=label;budget.setAttribute('aria-valuetext',label+' matches');budget.style.setProperty('--range-progress',`${(k-1)*100/31}%`);
+  const [lowe,geo]=rows.map(({sorted,marks,stat})=>{
+   let kept=0;
+   sorted.forEach(({correct},i)=>{const on=i<k;if(on&&correct)kept++;if(on===(i<previousK)&&i!==latest&&i!==previousLatest)return;const kind=on?(correct?'correct':'incorrect'):'unselected';const {dot,path,tip,hot}=marks[i];if(!on&&path.classList.contains('spot')){path.classList.remove('spot');tip.classList.remove('spot');path.ownerSVGElement.classList.remove('inspecting');}hot.classList.toggle('active',on);dot.dataset.kind=kind;dot.classList.toggle('fresh',on&&i===latest);path.classList.toggle('fresh',on&&i===latest);path.classList.toggle('active',on);tip.classList.toggle('active',on);});
+   stat.textContent=`${kept} / ${k} · ${Math.round(100*kept/k)}%`;return kept;
+  });
+  previousK=k;previousLatest=latest;
+  document.getElementById('rank-summary').textContent=`Top ${k}: Lowe ratio keeps ${lowe} correct; geometric consistency keeps ${geo}.`+(k===32?' With every match kept, both select the same set.':'');
+ };
+ const replay=document.getElementById('rank-replay'), summary=document.getElementById('rank-summary');
+ const motion=matchMedia('(prefers-reduced-motion: reduce)');
+ const target=Number(budget.defaultValue);
+ let observer=null,timer=null,running=false;
+ const disarm=()=>{observer?.disconnect();observer=null;};
+ function finish({jump=false}={}){
+  cancelAnimationFrame(timer);timer=null;running=false;
+  if(jump)budget.value=String(target);
+  summary.setAttribute('aria-live','polite');replay.textContent='Replay reveal';redraw();
+ }
+ function play(){
+  disarm();if(rankFrame){cancelAnimationFrame(rankFrame);rankFrame=0;}
+  if(motion.matches){finish({jump:true});return;}
+  running=true;summary.setAttribute('aria-live','off');replay.textContent='Skip reveal';
+  const start=performance.now();let shown=0;
+  function step(now){
+   const elapsed=now-start,count=Math.min(target,1+Math.floor(Math.max(0,elapsed)/440));
+   if(count!==shown){shown=count;budget.value=String(count);redraw(count-1);}
+   if(elapsed>=(target-1)*440+650){finish();return;}
+   timer=requestAnimationFrame(step);
+  }
+  timer=requestAnimationFrame(step);
+ }
+ replay.addEventListener('click',()=>running?finish({jump:true}):play());
+ budget.addEventListener('pointerdown',()=>{disarm();if(running)finish();});
+ budget.addEventListener('input',()=>{disarm();if(running)finish();else if(!rankFrame)rankFrame=requestAnimationFrame(()=>{rankFrame=0;redraw();});});
+ document.addEventListener('visibilitychange',()=>{if(document.hidden&&running)finish({jump:true});});
+ motion.addEventListener('change',()=>{if(motion.matches){disarm();if(running)finish({jump:true});}});
+ redraw();
+ if(!motion.matches&&'IntersectionObserver' in window){
+  observer=new IntersectionObserver(entries=>{if(!document.hidden&&entries.some(e=>e.isIntersecting&&e.intersectionRatio>=.45))play();},{threshold:.45});
+  observer.observe(document.querySelector('#ranking .rank-view'));
+ }
+})();
+</script>
+<script>
+(()=>{
+const fig=document.getElementById('flow');if(!fig)return;
+const $=id=>document.getElementById(id),svg=$('flow-svg'),NS='http://www.w3.org/2000/svg',canvas=$('flow-canvas');
+const motion=matchMedia('(prefers-reduced-motion: reduce)');
+const TEX={"b0": "Budget <tspan class=\"m\">N</tspan><tspan class=\"sb\" dy=\"3.5\"><tspan class=\"m\">k</tspan></tspan>", "b1": "Budget <tspan class=\"m\">N</tspan><tspan class=\"sb\" dy=\"3.5\">1</tspan><tspan dy=\"-3.5\"> = 500</tspan>", "b2": "Budget <tspan class=\"m\">N</tspan><tspan class=\"sb\" dy=\"3.5\">2</tspan><tspan dy=\"-3.5\"> = 2,000</tspan>", "e0": "<tspan class=\"m\">T̂</tspan><tspan class=\"sb\" dy=\"3.5\"><tspan class=\"m\">k</tspan></tspan><tspan dy=\"-3.5\"> = </tspan><tspan class=\"m\">E</tspan>(<tspan class=\"m\">C</tspan><tspan class=\"sb\" dy=\"3.5\"><tspan class=\"m\">k</tspan></tspan><tspan dy=\"-3.5\">)</tspan>", "e1": "<tspan class=\"m\">T̂</tspan><tspan class=\"sb\" dy=\"3.5\">1</tspan><tspan dy=\"-3.5\"> = </tspan><tspan class=\"m\">E</tspan>(<tspan class=\"m\">C</tspan><tspan class=\"sb\" dy=\"3.5\">1</tspan><tspan dy=\"-3.5\">)</tspan>", "e2": "<tspan class=\"m\">T̂</tspan><tspan class=\"sb\" dy=\"3.5\">2</tspan><tspan dy=\"-3.5\"> = </tspan><tspan class=\"m\">E</tspan>(<tspan class=\"m\">C</tspan><tspan class=\"sb\" dy=\"3.5\">2</tspan><tspan dy=\"-3.5\">)</tspan>"}, STEPS=[["Input matches", "A pair of scans comes with <i>N</i> = 4,000 putative correspondences from descriptor matching, most of them outliers. The standard configuration runs the estimator once on all of them: the full budget."], ["Prioritize correspondences", "Each correspondence is scored against 100 anchors by the anchor triangles it closes, in 7.2 ms per pair on one CPU core. Sorted by this score, consistent matches come first: on a 3DMatch test pair, the 250 highest-scoring correspondences include 88 true ones, against 8 among the 250 most distinctive."], ["Hardness gate", "Before the estimator runs, a lightweight gate reads cheap statistics of the correspondences. Pairs predicted to be hard go straight to the full budget and get exactly the reference estimate, so the gate can only remove losses."], ["Run a budget", "Other pairs climb a ladder of budgets <i>N</i><sub>1</sub> &lt; … &lt; <i>N<sub>K</sub></i> = <i>N</i>. The unchanged estimator (SC²-PCR, TurboReg or MAC) runs on the first <i>N<sub>k</sub></i> correspondences of <i>π</i>. Shown: MAC’s ladder, 500 → 2,000 → 4,000."], ["Stop or grow", "After each stage, a controller turns estimator-agnostic signals <i>z<sub>k</sub></i> (inliers explained, pose changes) into <i>p<sub>k</sub></i> = Pr(<i>s<sub>k</sub></i> = 1 | <i>z<sub>k</sub></i>). The pair’s difficulty group <i>g</i> is fixed after the first stage. Below that group’s threshold <i>λ<sub>g</sub></i>, the budget grows; above it, CAB stops."], ["Return the pose", "The thresholds <i>λ<sub>g</sub></i> are calibrated with Learn-then-Test within each group. This bounds the risk of losing a registration that the full budget would find to 1%, with 90% confidence, for any mix of groups, if pairs are i.i.d. within each group."]];
+let seed=11;const rnd=()=>(seed=(seed*1664525+1013904223)>>>0)/4294967296;
+const mk=(tag,a,p)=>{const e=document.createElementNS(NS,tag);for(const k in a)e.setAttribute(k,a[k]);if(p)p.appendChild(e);return e;};
+// (a) two partial scans of one shape, and their putative matches
+const unit=[],add=(n,f)=>{for(let i=0;i<n;i++)unit.push(f(rnd(),rnd()));};
+// an indoor corner (floor, two walls, a table), as in a 3DMatch scan
+add(520,(u,v)=>[u*2-1,0,v*2-1]);add(300,(u,v)=>[u*2-1,v*.9,-1]);add(240,(u,v)=>[-1,v*.9,u*2-1]);
+add(150,(u,v)=>[-.05+u*.6,.4,-.15+v*.6]);for(const[x,z]of[[-.05,-.15],[.55,-.15],[-.05,.45],[.55,.45]])add(14,u=>[x,u*.4,z]);for(const q of unit){q[0]+=(rnd()-.5)*.03;q[1]+=(rnd()-.5)*.03;q[2]+=(rnd()-.5)*.03;}
+const view=(yaw,cx,cy,sc)=>([x,y,z])=>{const c=Math.cos(yaw),s=Math.sin(yaw),xr=x*c-z*s,zr=x*s+z*c;return[cx+xr*sc,cy-y*sc*.95+zr*sc*.42,zr];};
+const toS=view(.62,98,140,56),toT=view(-.2,348,140,56);
+const src=unit.filter(p=>p[0]<.42),tgt=unit.filter(p=>p[2]<.42),both=unit.filter(p=>p[0]<.42&&p[2]<.42);
+for(const p of src){const[x,y,d]=toS(p);mk('circle',{cx:x.toFixed(1),cy:y.toFixed(1),r:1,'fill-opacity':(.55+.25*d).toFixed(2)},$('fl-src'));}
+for(const p of tgt){const[x,y,d]=toT(p);mk('circle',{cx:x.toFixed(1),cy:y.toFixed(1),r:1,'fill-opacity':(.55+.25*d).toFixed(2)},$('fl-tgt'));}
+for(let i=0;i<30;i++){const t=i%4===0,a=both[Math.floor(rnd()*both.length)],b=t?a:tgt[Math.floor(rnd()*tgt.length)];
+ const[x1,y1]=toS(a),[x2,y2]=toT(b);const l=mk('path',{d:`M${x1.toFixed(1)} ${y1.toFixed(1)}L${x2.toFixed(1)} ${y2.toFixed(1)}`,pathLength:1,class:'fl-line '+(t?'t':'o')},$('fl-lines'));
+ l.style.transitionDelay=`${i*32}ms,0ms,0ms`;}
+// ranking: bars of decreasing score; true correspondences concentrate at the top
+const X0=64,W=372,NB=72,BASE=384,rankAt=f=>f<=.2?f/.2*250:250*2**(f/.2-1),bars=[];
+const TRUE=new Set([0,1,2,3,4,6,9,12,17,26]);for(let i=0;i<NB;i++){const r=rankAt((i+.5)/NB),h=6+64*Math.exp(-(r-1)/330),t=TRUE.has(i);
+ bars.push(mk('rect',{x:0,y:(BASE-h).toFixed(1),width:(W/NB-1.2).toFixed(2),height:h.toFixed(1),class:'fl-bar '+(t?'t':'o')},$('fl-bars')));}
+const perm=bars.map((_,i)=>i);for(let i=NB-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[perm[i],perm[j]]=[perm[j],perm[i]];}
+const pre=[...svg.querySelectorAll('.fl-pre')],cells=[...svg.querySelectorAll('.fl-cell')],chips=[...svg.querySelectorAll('.fl-chip')];
+const groups=[...svg.querySelectorAll('[data-step]')],buttons=[...fig.querySelectorAll('[data-go]')],oks=[...svg.querySelectorAll('.fl-ok')];
+const tok=$('fl-token'),ghost=$('fl-ghost'),fill=$('fl-fill'),val=$('fl-val'),cap=$('flow-caption'),playBtn=$('flow-play'),prev=$('flow-prev'),next=$('flow-next');
+const node=id=>$(id),path=id=>$(id);
+// state
+const setLines=(d,r)=>{svg.classList.toggle('fl-drawn',d);svg.classList.toggle('fl-ranked',r);};
+const setBars=sorted=>bars.forEach((b,i)=>{b.style.transitionDelay=sorted?`${i*7}ms`:'0ms';b.style.transform=`translate(${(X0+(sorted?i:perm[i])*W/NB).toFixed(1)}px,0)`;});
+const setPrefix=n=>pre.forEach((g,i)=>g.classList.toggle('on',i<n));
+const setLadder=(n,k)=>{cells.forEach((c,i)=>c.classList.toggle('on',i<n));$('fl-budget-t').innerHTML=TEX['b'+k];};
+const setEst=k=>{$('fl-est-t').innerHTML=TEX['e'+k];};
+const setMeter=(v,pass)=>{fill.style.transform=`scaleX(${v})`;fill.classList.toggle('pass',!!pass);val.textContent=v?v.toFixed(2):'–';};
+const setChip=g=>chips.forEach(c=>c.classList.toggle('on',c.dataset.g===g));
+const setRet=on=>{$('fl-star').classList.toggle('on',on);oks.forEach(o=>o.classList.toggle('on',on));};
+const hot=(id,on)=>node(id).classList.toggle('is-hot',on);
+const cool=()=>svg.querySelectorAll('.is-hot').forEach(n=>n.classList.remove('is-hot'));
+function through(n){setLines(n>=1,n>=2);setBars(n>=2);setPrefix(n>=2?5:0);
+ if(n>=5){setLadder(4,2);setEst(2);setMeter(.93,true);setChip('medium');}else if(n>=4){setLadder(2,1);setEst(1);setMeter(0);setChip(null);}else{setLadder(0,0);setEst(0);setMeter(0);setChip(null);}
+ setRet(n>=6);tok.classList.remove('on');ghost.classList.remove('on');cool();}
+let cur=0,playing=false,run=0;
+const focusX=[0,225,225,620,840,1095,1260];
+function show(n){cur=n;
+ groups.forEach(g=>{const s=+g.dataset.step;g.classList.toggle('is-future',s>n);g.classList.toggle('is-current',s===n);});
+ buttons.forEach(b=>{const s=+b.dataset.go;if(s===n)b.setAttribute('aria-current','step');else b.removeAttribute('aria-current');b.classList.toggle('is-done',s<n);});
+ cap.innerHTML=`<strong>${n}. ${STEPS[n-1][0]}</strong> ${STEPS[n-1][1]}`;prev.disabled=n<=1;next.disabled=n>=6;label();
+ if(canvas.scrollWidth>canvas.clientWidth+2){const k=svg.getBoundingClientRect().width/1340;canvas.scrollTo({left:Math.max(0,focusX[n]*k-canvas.clientWidth/2),behavior:motion.matches?'auto':'smooth'});}}
+const wait=(ms,id)=>new Promise(r=>setTimeout(()=>r(id===run),ms));
+const frame=()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
+function along(el,p,dur,id){return new Promise(res=>{const L=p.getTotalLength(),t0=performance.now();
+ const step=now=>{if(id!==run){el.classList.remove('on');res(false);return;}const u=Math.min(1,(now-t0)/dur),e=u<.5?2*u*u:1-(-2*u+2)**2/2,q=p.getPointAtLength(e*L);
+  el.setAttribute('cx',q.x.toFixed(1));el.setAttribute('cy',q.y.toFixed(1));el.classList.add('on');if(u<1)requestAnimationFrame(step);else{el.classList.remove('on');res(true);}};
+ requestAnimationFrame(step);});}
+const A={
+ 1:async id=>{setLines(true,false);return wait(1500,id);},
+ 2:async id=>{setLines(true,true);setBars(true);if(!await wait(1150,id))return false;for(let k=1;k<=5;k++){setPrefix(k);if(!await wait(230,id))return false;}return true;},
+ 3:async id=>{if(!await along(tok,path('fl-a-in'),500,id))return false;hot('fl-gate',true);if(!await wait(300,id))return false;
+  if(!await along(ghost,path('fl-a-hard'),1500,id))return false;hot('fl-ret',true);if(!await wait(350,id))return false;hot('fl-ret',false);
+  if(!await along(tok,path('fl-a-staged'),450,id))return false;hot('fl-gate',false);return true;},
+ 4:async id=>{hot('fl-budget',true);for(let n=1;n<=2;n++){setLadder(n,1);if(!await wait(300,id))return false;}
+  if(!await along(tok,path('fl-a-be'),450,id))return false;hot('fl-budget',false);hot('fl-est',true);if(!await wait(300,id))return false;setEst(1);return wait(500,id);},
+ 5:async id=>{hot('fl-est',false);if(!await along(tok,path('fl-a-ec'),450,id))return false;hot('fl-ctrl',true);setChip('medium');if(!await wait(450,id))return false;
+  setMeter(.62,false);if(!await wait(1100,id))return false;hot('fl-ctrl',false);if(!await along(tok,path('fl-a-loop'),1300,id))return false;
+  hot('fl-budget',true);for(let n=3;n<=4;n++){setLadder(n,2);if(!await wait(300,id))return false;}
+  if(!await along(tok,path('fl-a-be'),450,id))return false;hot('fl-budget',false);hot('fl-est',true);setEst(2);if(!await wait(500,id))return false;hot('fl-est',false);
+  if(!await along(tok,path('fl-a-ec'),450,id))return false;hot('fl-ctrl',true);setMeter(.93,true);return wait(900,id);},
+ 6:async id=>{if(!await along(tok,path('fl-a-stop'),420,id))return false;hot('fl-ctrl',false);hot('fl-ret',true);setRet(true);return wait(700,id);}};
+const HOLD=[0,1700,2700,1900,1700,2600,3400];
+async function go(n,animate=true){const id=++run;svg.classList.add('fl-instant');through(n-1);show(n);svg.getBoundingClientRect();svg.classList.remove('fl-instant');
+ if(!animate||motion.matches){through(n);return true;}await frame();if(id!==run)return false;return A[n](id);}
+function label(){playBtn.textContent=playing?'Pause':(cur>=6?'Replay':'Play');playBtn.setAttribute('aria-pressed',String(playing));}
+function stopPlay(){playing=false;label();}
+async function play(from){playing=true;label();for(let n=from;n<=6;n++){if(!await go(n)||!playing)return;if(n<6&&!await wait(HOLD[n],run))return;}stopPlay();}
+function pause(){if(!playing)return;run++;through(cur);stopPlay();}
+function jump(n){if(n<1||n>6)return;stopPlay();go(n);}
+playBtn.addEventListener('click',()=>{if(playing){pause();return;}play(cur<1||cur>=6?1:cur+1);});
+buttons.forEach(b=>b.addEventListener('click',()=>jump(+b.dataset.go)));
+prev.addEventListener('click',()=>jump(cur-1));
+next.addEventListener('click',()=>jump(cur+1));
+canvas.addEventListener('keydown',e=>{if(e.key==='ArrowRight'){e.preventDefault();next.click();}else if(e.key==='ArrowLeft'){e.preventDefault();prev.click();}});
+svg.classList.add('fl-instant');through(1);show(1);svg.getBoundingClientRect();svg.classList.remove('fl-instant');
+if(!motion.matches&&'IntersectionObserver' in window){const io=new IntersectionObserver(es=>{if(es.some(e=>e.isIntersecting)){io.disconnect();if(cur===1&&!playing)play(1);}},{threshold:.45});io.observe(fig);}
+})();
+</script>
+</body></html>
